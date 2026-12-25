@@ -1,0 +1,15 @@
+{% extends "public.html" %}
+{% block title %}{{ host }}/{{ code }}{% endblock %}
+{% block body %}
+<main id="main" class="wrap paper" data-keep>
+  <div class="row">
+    <button class="btn" id="copy" data-done="{{ t.copied }}" data-manual="{{ t.select }}">{{ t.copy_text }}</button>
+    {% if not once and not locked %}<a class="btn quiet" href="/t/{{ id }}/raw">{{ t.raw }}</a>{% endif %}
+    <label class="check"><input type="checkbox" id="wrap" checked> {{ t.wrap }}</label>
+  </div>
+  {% if once %}<p class="note">{{ t.once_note }}</p>{% endif %}
+  <pre id="text" class="wrapped" tabindex="0">
+{{ text }}</pre>
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('js/text.js') }}"></script>{% endblock %}

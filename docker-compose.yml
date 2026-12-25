@@ -1,0 +1,118 @@
+name: aqy
+
+# Потолок памяти на всё вместе: 1,9 ГБ. Больше сервер не отдаст, соседние сервисы не пострадают.
+# Особенности своего сервера (чужие сети, лимиты) клади в docker-compose.override.yml: он не под git.
+services:
+  # Имя намеренно не «app»: в общей Docker-сети с другим проектом такие имена сталкиваются.
+  aqysite:
+    image: aqy-app
+    build: ./app
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      shlink: { condition: service_healthy }
+      worker: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://aqy:${DB_PASSWORD:?запусти deploy/setup.sh}@db:5432/aqy
+      PUBLIC_URL: ${PUBLIC_URL:-https://aqy.kz}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?запусти deploy/setup.sh}
+      SHLINK_API_KEY: ${SHLINK_API_KEY:?запусти deploy/setup.sh}
+      FALLBACK_URL: ${FALLBACK_URL:-}
+      SEED_LINKS: ${SEED_LINKS:-}
+      SOURCE_URL: ${SOURCE_URL-https://github.com/kossovm/aqy.kz}
+      DOMAIN_CHECK_URL: ${DOMAIN_CHECK_URL-https://security.cloudflare-dns.com/dns-query}
+      FALLBACK_SECONDS: ${FALLBACK_SECONDS:-1}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-60}
+      WORK_MB: ${WORK_MB:-450}
+    ports: ["127.0.0.1:${PORT:-8090}:8000"]   # снаружи не виден, к нему ходит только Caddy
+    volumes: ["socket:/run/aqy:ro"]
+    networks: [data, edge]
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 100
+    logging: &logs { driver: json-file, options: { max-size: 5m, max-file: "3" } }
+
+  # Движок коротких адресов. Его API наружу не выставлен: к нему ходит только app по внутренней сети.
+  shlink:
+    image: shlinkio/shlink:5.2.1
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DEFAULT_DOMAIN: aqy.kz
+      IS_HTTPS_ENABLED: "true"
+      DB_DRIVER: postgres
+      DB_HOST: db
+      DB_NAME: shlink
+      DB_USER: shlink
+      DB_PASSWORD: ${SHLINK_DB_PASSWORD:?запусти deploy/setup.sh}
+      INITIAL_API_KEY: ${SHLINK_API_KEY:?запусти deploy/setup.sh}
+      SHORT_URL_MODE: loose               # AQY.KZ/Meet и aqy.kz/meet это один адрес
+      REDIRECT_STATUS_CODE: "307"
+      AUTO_RESOLVE_TITLES: "false"        # не ходит по чужим ссылкам за заголовками
+      ANONYMIZE_REMOTE_ADDR: "true"
+      SKIP_INITIAL_GEOLITE_DOWNLOAD: "true"
+      TIMEZONE: UTC
+      MEMORY_LIMIT: 128M
+      WEB_WORKER_NUM: "2"
+      TASK_WORKER_NUM: "1"
+    networks: [data]
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/rest/health"], interval: 10s, timeout: 4s, retries: 12, start_period: 20s }
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 320m
+    memswap_limit: 320m
+    cpus: 1
+    pids_limit: 100
+    logging: *logs
+
+  # Чужие файлы открываются только здесь: нет сети, прав и диска. Рабочая папка лежит в памяти.
+  worker:
+    image: aqy-worker
+    build: ./worker
+    restart: unless-stopped
+    network_mode: none
+    environment:
+      JOB_SLOTS: ${JOB_SLOTS:-1}
+      JOB_TIMEOUT: ${JOB_TIMEOUT:-240}
+    volumes: ["socket:/run/aqy"]
+    read_only: true
+    tmpfs: ["/work:size=${WORK_MB:-450}m,mode=0700,uid=10002,gid=10002", "/tmp:size=32m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    cpus: 1
+    pids_limit: 256
+    logging: *logs
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=30", "-c", "work_mem=2MB"]
+    environment:
+      POSTGRES_USER: aqy
+      POSTGRES_DB: aqy
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?запусти deploy/setup.sh}
+      SHLINK_DB_PASSWORD: ${SHLINK_DB_PASSWORD:?запусти deploy/setup.sh}
+    volumes: ["db:/var/lib/postgresql/data", "./deploy/db-init.sh:/docker-entrypoint-initdb.d/shlink.sh:ro"]
+    networks: [data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "aqy", "-h", "127.0.0.1"], interval: 10s, timeout: 3s, retries: 6 }
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+
+networks:
+  data: { internal: true }
+  edge: {}
+
+volumes:
+  db: {}
+  socket: {}

@@ -1,0 +1,18 @@
+# Блок для Caddyfile. Поменяй домен, сертификат Caddy получит сам.
+# aqysite:8000 подходит, когда Caddy в одной Docker-сети с сайтом. Если Caddy стоит прямо на сервере, напиши 127.0.0.1:8090.
+aqy.kz {
+	encode zstd gzip
+	request_body {
+		max_size 65MB
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy aqysite:8000 {
+		transport http {
+			response_header_timeout 15m
+		}
+	}
+}
+
+www.aqy.kz {
+	redir https://aqy.kz{uri} permanent
+}

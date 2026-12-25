@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="{{ lang or 'ru' }}">
+<head>
+{% include "_head.html" %}
+<title>{% block title %}{{ host }}{% endblock %}</title>
+{% block meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+<link rel="stylesheet" href="{{ asset('css/app.css') }}">
+</head>
+<body>
+<div class="board" aria-hidden="true"></div>
+<a class="skip" href="#main">{% block skip %}К содержанию{% endblock %}</a>
+{% block bar %}{% include "_bar.html" %}{% endblock %}
+{% block body %}{% endblock %}
+{% if source %}<footer class="wrap foot"><a href="{{ source }}" rel="noopener" data-keep>{{ "Source code" if lang == "en" else "Исходный код" }}</a></footer>{% endif %}
+<div class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="{{ asset('js/board.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ tool.title }}{% endblock %}
+{% block body %}
+<main id="main" class="wrap tool narrow">
+  <h1 data-keep>{{ tool.title }}</h1>
+  <p class="sub" data-keep>{{ tool.hint }}. До {{ max_mb }} МБ за раз. Файл обрабатывается на этом сервере и сразу стирается.</p>
+  <div class="stack" id="app" data-spec="{{ spec }}" data-keep>
+    <label class="drop" id="drop"><input type="file" id="file" accept="{{ tool.accept }}"{% if tool.many %} multiple{% endif %}><span><b>{{ "Выбери файлы" if tool.many else "Выбери файл" }}</b><br>или перетащи сюда</span></label>
+    <ul class="files{% if tool.many %} sort{% endif %}" id="files" hidden></ul>
+    <ul class="pages" id="pages" hidden></ul>
+    <form class="panel stack" id="form" hidden><div class="stack" id="fields"></div><button class="btn big" id="go">{{ tool.action }}</button></form>
+    <div class="progress" id="progress" hidden>
+      <p id="stage" aria-live="polite"></p>
+      <svg class="wire" id="wire" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 28H180L200 12H390L406 28H592" pathLength="100"/><path class="on" d="M8 28H180L200 12H390L406 28H592" pathLength="100"/></svg>
+      <button class="link" id="stop">Отменить</button></div>
+    <p class="error" id="error" role="alert" hidden></p>
+    <div class="panel ready" id="ready" hidden aria-live="polite"><b id="ready-name"></b><p id="ready-note"></p><div class="row"><a class="btn big" id="save">Скачать</a><button class="btn quiet" id="again">Ещё раз с другим файлом</button></div></div>
+  </div>
+  <nav class="others" aria-label="Другие инструменты PDF" data-keep>{% for n in order if n != name %}<a href="/pdf/{{ n }}">{{ tools[n].title }}</a>{% endfor %}</nav>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{{ asset('vendor/sortable.min.js') }}" defer></script><script type="module" src="{{ asset('js/pdf.js') }}"></script>{% endblock %}

@@ -1,0 +1,85 @@
+@font-face { font-family: "Tektur"; src: url("../fonts/tektur-latin-wght-normal.woff2") format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "Tektur"; src: url("../fonts/tektur-cyrillic-wght-normal.woff2") format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Tektur"; src: url("../fonts/tektur-cyrillic-ext-wght-normal.woff2") format("woff2"); font-weight: 400 900; font-display: swap; unicode-range: U+0460-052F; }
+@font-face { font-family: "Onest"; src: url("../fonts/onest-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Onest"; src: url("../fonts/onest-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: "Onest"; src: url("../fonts/onest-cyrillic-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Onest"; src: url("../fonts/onest-cyrillic-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0460-052F, U+20B4; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-cyrillic-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fonts/jetbrains-mono-cyrillic-ext-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0460-052F; }
+
+/* Чёрная плата по умолчанию, белая по кнопке. Фиолетовый только там, где что-то происходит. */
+:root {
+  --bg: #0b0a0d; --panel: #141218; --well: #0b0a0d; --edge: #302b3b;
+  --ink: #f4f2f7; --soft: #aaa3b8;
+  --trace: #352d46; --via: #4a405f; --pin: #4b4459;
+  --violet: #8c52ff; --press: #7a3df2; --lit: #b795ff; --spark: #e2d3ff; --haze: #1e1730;
+  --bad: #ff8fa6;
+  --head: "Tektur", "Onest", system-ui, sans-serif;
+  --text: "Onest", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --cut: .8rem;
+  color-scheme: dark;
+}
+:root[data-theme="white"] {
+  --bg: #f5f4f7; --panel: #fff; --well: #f5f4f7; --edge: #d2cddb;
+  --ink: #0d0b12; --soft: #595266;
+  --trace: #d9d3e3; --via: #c0b7ce; --pin: #a59db3;
+  --lit: #6a2ae0; --spark: #5a1fd0; --haze: #ece3ff;
+  --bad: #b3123e;
+  color-scheme: light;
+}
+/* Остальные маски: зелёная, синяя, красная и фиолетовая с золотыми площадками */
+:root[data-theme="green"] { --bg: #06261a; --panel: #0a3223; --well: #041d14; --edge: #1f5a42; --soft: #a5c4b5; --trace: #15553b; --via: #c2a14d; --pin: #a08a52; --lit: #cbb2ff; --haze: #1b3040; }
+:root[data-theme="blue"] { --bg: #08183a; --panel: #0d214b; --well: #06122d; --edge: #274783; --soft: #a9b8d8; --trace: #1d3d78; --via: #c2a14d; --pin: #a08a52; --lit: #c3a8ff; --haze: #231f5e; }
+:root[data-theme="red"] { --bg: #2f0709; --panel: #3d0c0f; --well: #240406; --edge: #7a2a2e; --soft: #dcb0b2; --trace: #6a1d21; --via: #c2a14d; --pin: #a98a5a; --lit: #d9c4ff; --haze: #43133a; --bad: #ffc2a8; }
+:root[data-theme="purple"] { --bg: #1d0b36; --panel: #281146; --well: #150728; --edge: #56358a; --soft: #bfaedb; --trace: #44266f; --via: #c2a14d; --pin: #a08a52; --lit: #c9adff; --haze: #3a1c69; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { position: relative; min-height: 100svh; margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.55 var(--text); overflow-wrap: break-word; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, pre { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.1; letter-spacing: -.015em; text-wrap: balance; }
+img, svg, canvas { display: block; max-width: 100%; }
+a { color: var(--lit); text-underline-offset: .22em; text-decoration-thickness: .07em; }
+a:hover { color: var(--ink); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+::selection { background: var(--violet); color: #fff; }
+:focus-visible { outline: 2px solid var(--lit); outline-offset: 3px; }
+.wrap { width: min(100% - 2.5rem, 74rem); margin-inline: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -5rem; z-index: 20; background: var(--press); color: #fff; padding: .6rem 1rem; }
+.skip:focus { top: 1rem; }
+
+/* плата */
+.board { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.board svg { position: absolute; left: 0; top: 0; max-width: none; }
+.board path { fill: none; stroke: var(--trace); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; transition: stroke .5s; }
+.board circle { fill: var(--bg); stroke: var(--via); stroke-width: 1.7; transition: stroke .5s; }
+.board .hot path, .board .hot circle { stroke: var(--violet); transition-duration: .08s; }
+.board .live path { stroke: var(--violet); stroke-width: 2.2; transition: none; }
+.board .live .tip { stroke: var(--spark); stroke-width: 2.6; }
+
+/* знак: косая черта это дорожка под 45 градусов */
+.brand { display: inline-flex; align-items: center; font: 600 1.55rem/1 var(--head); letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+.slash { display: inline-block; width: .62em; height: .84em; margin: 0 .06em 0 .09em; vertical-align: -.09em; flex: none; overflow: visible; max-width: none; }
+.slash path { fill: none; stroke: var(--violet); stroke-width: 11; }
+.slash circle { fill: var(--bg); stroke: var(--violet); stroke-width: 11; }
+
+.bar { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem 1.6rem; padding: 1.3rem 0; }
+.bar .brand { margin-right: auto; }
+.bar a:not(.brand), .bar button, .link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; background: none; border: 0; color: var(--soft); font-weight: 500; text-decoration: none; }
+.bar a:not(.brand):hover, .bar button:hover, .link:hover { color: var(--ink); }
+.bar form { display: contents; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 2.9rem; padding: .5rem 1.3rem; border: 1.5px solid var(--press); border-radius: var(--cut); corner-shape: bevel; background: var(--press); color: #fff; font: 600 1.05rem/1.2 var(--head); text-decoration: none; transition: background-color .12s, border-color .12s, color .12s; }
+.btn:hover { background: var(--violet); border-color: var(--violet); color: #fff; }
+.btn:active { translate: 0 1px; }
+.btn.quiet { background: var(--panel); border-color: var(--edge); color: var(--ink); }
+.btn.quiet:hover { border-color: var(--violet); color: var(--lit); }
+.btn[disabled] { opacity: .5; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Мои ссылки{% endblock %}
+{% block body %}
+<main id="main" class="wrap tool">
+  <h1 data-keep>Мои ссылки</h1>
+  <p class="sub" data-keep>Здесь можно занять любой адрес, от одного символа до 64. То же самое умеет команда /admin в терминале.</p>
+  <form class="panel new" id="new" data-keep>
+    <div class="field"><label for="content">Куда ведёт: ссылка или текст</label><textarea id="content" rows="2" spellcheck="false" autocapitalize="none" autofocus></textarea></div>
+    <div class="field"><label for="custom">Свой адрес</label>
+      <span class="slug">{{ host }}/<input type="text" id="custom" maxlength="64" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="пусто: случайный" aria-describedby="slug-hint"></span></div>
+    <div class="field"><label for="length">Если адрес случайный</label><select id="length">
+      <option value="3" selected>3 символа</option><option value="2">2 символа</option><option value="long">длинный, не подобрать</option></select></div>
+    <div class="field"><label for="ttl">Срок</label><select id="ttl">
+      <option value="never" selected>постоянная</option><option value="30d">месяц</option><option value="7d">неделя</option><option value="1d">сутки</option><option value="1h">час</option><option value="10m">10 минут</option></select></div>
+    <div class="row"><button class="btn" id="go">Создать</button></div>
+    <p class="error" id="error" role="alert" hidden></p>
+  </form>
+  <p class="hint" id="empty" data-keep>Загружаю…</p>
+  <ul class="links" id="links" data-keep></ul>
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('js/admin.js') }}"></script>{% endblock %}

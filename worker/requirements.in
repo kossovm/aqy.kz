@@ -1,0 +1,10 @@
+starlette
+uvicorn
+python-multipart
+pymupdf
+pdf2docx
+python-docx
+pillow
+pillow-heif
+vtracer
+ocrmypdf

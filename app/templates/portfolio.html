@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block meta %}
+<meta name="description" content="{{ p.lead }}">
+<link rel="canonical" href="{{ site }}{{ p.ui.here }}">
+<link rel="alternate" hreflang="en" href="{{ site }}/portfolio"><link rel="alternate" hreflang="ru" href="{{ site }}/portfolio/ru"><link rel="alternate" hreflang="x-default" href="{{ site }}/portfolio">
+<meta property="og:type" content="profile"><meta property="og:title" content="{{ p.title }}"><meta property="og:description" content="{{ p.lead }}">
+<meta property="og:url" content="{{ site }}{{ p.ui.here }}"><meta property="og:image" content="{{ site }}{{ asset('img/og.png') }}"><meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block skip %}{{ p.ui.skip }}{% endblock %}
+{% block bar %}
+<header class="wrap bar" data-keep>
+  <a class="brand" href="/" aria-label="{{ host }}">{{ host }}{% include "_slash.html" %}</a>
+  <a href="{{ p.ui.other_href }}" hreflang="{{ p.ui.other_code }}" lang="{{ p.ui.other_code }}">{{ p.ui.other_lang }}</a>
+  <button type="button" id="open-terminal" hidden>{{ p.ui.terminal }}</button>
+  <button type="button" data-theme-switch>{{ p.ui.board }}</button>
+</header>
+{% endblock %}
+{% block body %}
+<main id="main" class="wrap cv">
+  <header>
+    <h1 data-keep>{{ p.name }}</h1>
+    <p class="lead" data-keep>{{ p.lead }}</p>
+    <p class="contacts" data-keep><a href="mailto:{{ links.email }}">{{ links.email }}</a> <a href="{{ links.linkedin }}" rel="me noopener">LinkedIn</a> <span>{{ p.ui.place }}</span></p>
+  </header>
+  <section><h2 data-keep>{{ p.ui.work }}</h2>
+    {% for w in p.work %}
+    <article data-keep id="{{ w.id }}">
+      <h3>{{ w.name }}</h3><p class="when">{{ w.when }}</p>
+      <p class="role">{{ w.role }}. <a href="{{ w.link[1] }}" rel="noopener">{{ w.link[0] }}</a></p>
+      {% for x in w.points %}<p>{{ x }}</p>{% endfor %}
+      {% if w.tech %}<p class="tech">{{ w.tech }}</p>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  <section><h2 data-keep>{{ p.lead_title }}</h2>
+    {% for x in p.leadership %}<article data-keep><h3>{{ x.name }}</h3><p class="role">{{ x.role }}</p><p>{{ x.text }}</p></article>{% endfor %}
+  </section>
+  <section><h2 data-keep>{{ p.ui.awards }}</h2>
+    <ul class="awards" data-keep>{% for when, medal, event, project in p.awards %}<li><b>{{ medal }}</b><span>{{ event }}{% if project %}, {{ project }}{% endif %}</span><span class="when">{{ when }}</span></li>{% endfor %}</ul>
+  </section>
+  <section><h2 data-keep>{{ p.ui.education }}</h2>
+    {% for x in p.education %}<article data-keep><h3>{{ x.name }}</h3><p class="when">{{ x.when }}</p><p>{{ x.text }}</p></article>{% endfor %}
+  </section>
+  <section><h2 data-keep>{{ p.ui.skills }}</h2>
+    <dl data-keep>{% for name, text in p.skills + [p.languages] %}<div><dt>{{ name }}</dt><dd>{{ text }}</dd></div>{% endfor %}</dl>
+  </section>
+</main>
+<dialog class="term" id="terminal" aria-label="{{ p.ui.terminal }}">
+  <div class="term-head"><span>{{ host }}</span><span id="term-baud">115200</span><button type="button" id="term-close">{{ p.ui.close }}</button></div>
+  <div class="term-out" id="term-out" role="log" tabindex="0"></div>
+  <div class="term-keys" id="term-keys"></div>
+  <form class="term-in" id="term-form">{% include "_slash.html" %}<input type="text" id="term-input" aria-label="{{ p.ui.command }}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send"></form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('js/terminal.js') }}"></script>{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "public.html" %}
+{% block title %}{{ t.ask_title if locked else t.once_title }}{% endblock %}
+{% block body %}
+<main id="main" class="wrap center"><div data-keep>
+  <h1>{{ t.ask_title if locked else t.once_title }}</h1>
+  <p>{{ t.ask if locked else t.once }}</p>
+  <form method="post" action="/t/{{ id }}">
+    {% if locked %}
+    <label for="password">{{ t.password }}</label>
+    <input id="password" name="password" type="password" autocomplete="off" autofocus required{% if error %} aria-invalid="true" aria-describedby="err"{% endif %}>
+    {% if error %}<p class="error" id="err" role="alert">{{ t.wrong }}</p>{% endif %}
+    {% endif %}
+    <button class="btn big">{{ t.open if locked else t.show }}</button>
+  </form></div>
+</main>
+{% endblock %}

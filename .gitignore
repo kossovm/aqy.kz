@@ -1,0 +1,16 @@
+# секреты и всё, что касается конкретного сервера
+.env*
+!.env.example
+.login-password*
+docker-compose.override.yml*
+deploy/local/
+backups/
+*.sql.gz
+build.log
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.swp
+*~

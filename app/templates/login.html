@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block body %}
+<main id="main" class="wrap center"><div data-keep data-source>
+  <h1>Вход</h1>
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{ next }}">
+    <input class="sr" type="text" name="username" value="admin" autocomplete="username" tabindex="-1" aria-hidden="true" readonly>
+    <label for="password">Пароль</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" autofocus required{% if error %} aria-invalid="true" aria-describedby="err"{% endif %}>
+    {% if error %}<p class="error" id="err" role="alert">{{ error }}</p>{% endif %}
+    <button class="btn big">Войти</button>
+  </form></div>
+</main>
+{% endblock %}

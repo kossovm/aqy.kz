@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ host }}: короткие ссылки и инструменты{% endblock %}
+{% block meta %}<meta name="description" content="Короткие ссылки, передача текста, QR-коды, PNG в SVG и PDF. Открыто для всех, без регистрации."><link rel="canonical" href="{{ site }}/"><link rel="manifest" href="/manifest.json">{% endblock %}
+{% block body %}
+<main id="main" class="wrap home">
+  <form class="maker" id="maker" data-keep data-source{% if owner %} data-owner{% endif %}>
+    <h1><label for="content">Вставь ссылку или текст</label></h1>
+    <div class="entry">
+      <textarea id="content" rows="1" autofocus spellcheck="false" autocapitalize="none" placeholder="https://… или любой текст" aria-describedby="kind"></textarea>
+      <button class="btn big" id="go">Сократить</button>
+    </div>
+    <div class="options">
+      <div class="picks" role="radiogroup" aria-label="Срок ссылки">
+        <label><input type="radio" name="term" value="temp" checked>Временная</label>
+        <label><input type="radio" name="term" value="forever">Постоянная</label></div>
+      <label id="ttl-box">Живёт <select id="ttl">
+        <option value="10m">10 минут</option><option value="1h">час</option><option value="1d" selected>сутки</option>
+        <option value="7d">неделю</option><option value="30d">месяц</option></select></label>
+      <label>Адрес <select id="address-kind">
+        <option value="short" selected>2 символа</option><option value="long">длинный, не подобрать</option>{% if owner %}<option value="custom">свой</option>{% endif %}</select></label>
+      <label id="custom-box" hidden>{{ host }}/ <input type="text" id="custom" maxlength="64" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Свой адрес" placeholder="slides"></label>
+      <label class="check"><input type="checkbox" id="lock"> Пароль</label>
+      <input type="text" id="password" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Пароль ссылки" placeholder="пароль" hidden>
+      <label class="check"><input type="checkbox" id="once"> Стереть после открытия</label>
+    </div>
+    <p class="hint">Свой адрес, например {{ host }}/club: команда /admin в <a href="/portfolio/ru#terminal">терминале</a>.</p>
+    <p class="hint" id="kind" aria-live="polite"></p>
+    <p class="error" id="error" role="alert" hidden></p>
+    <div class="made" id="made" hidden aria-live="polite">
+      <a class="address" id="address" target="_blank" rel="noopener"></a>
+      <canvas id="qr" width="480" height="480" role="img" aria-label="QR-код этой ссылки"></canvas>
+      <p id="about"></p>
+      <div class="row"><button type="button" class="btn" id="copy">Скопировать</button><button type="button" class="btn quiet" id="share" hidden>Поделиться</button></div>
+    </div>
+  </form>
+
+  <h2 class="sr">Инструменты</h2>
+  <ul class="chips">
+    <li><a class="chip" href="/qr" data-net data-keep><b>QR-код</b><span>Точки, цвета, своя картинка</span></a></li>
+    <li><a class="chip" href="/svg" data-net data-keep><b>PNG в SVG</b><span>Логотип или рисунок в вектор</span></a></li>
+    {% for name in order %}
+    <li><a class="chip" href="/pdf/{{ name }}" data-net data-keep><b>{{ tools[name].title }}</b><span>{{ tools[name].hint }}</span></a></li>
+    {% endfor %}
+  </ul>
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('js/home.js') }}"></script>{% endblock %}
