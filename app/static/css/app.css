@@ -181,7 +181,8 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 .cv dl { display: grid; gap: 1.1rem; margin-top: 1.4rem; }
 .cv dt { font: 600 1.15rem/1.4 var(--head); }
 
-.foot { padding: 0 0 1.6rem; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.4rem; padding-bottom: 1.6rem; }
+.foot span { color: var(--soft); }
 .foot a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--soft); }
 .foot a:hover { color: var(--ink); }
 

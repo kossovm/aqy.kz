@@ -66,7 +66,7 @@ const commands = {
   awards: [["награды"], t("награды", "awards"), () => $$(".awards li").forEach(li => { const [medal, event, when] = [...li.children].map(txt); say(["b", medal.padEnd(10)], event, ["i", "  " + when]); })],
   education: [["учёба", "учеба"], t("где учусь", "where I study"), () => $$("article", section(heads[3])).forEach(a => article(a, true))],
   skills: [["навыки"], t("что умею", "what I can do"), () => $$(".cv dl div").forEach(d => { say(["b", txt($("dt", d))]); say(txt($("dd", d))); })],
-  contact: [["контакты", "mail"], t("как связаться", "how to reach me"), () => $$(".contacts a").forEach(a => say(["a", txt(a), a.href]))],
+  contact: [["контакты", "mail"], t("как связаться", "how to reach me"), () => new Map($$(".contacts a, .foot a[rel~=me]").map(a => [a.href, a])).forEach(a => say(["a", txt(a), a.href]))],
   theme: [["тема", "mask"], t("цвет платы: ", "board colour: ") + boardTheme.names.join(", "), name => {
     if (!name) name = boardTheme.names[(boardTheme.names.indexOf(boardTheme.get()) + 1) % boardTheme.names.length];
     say(boardTheme.set(name) ? t("Маска: ", "Solder mask: ") + name : t("Такой маски нет. Есть: ", "No such mask. Try: ") + boardTheme.names.join(", "));

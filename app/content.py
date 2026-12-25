@@ -3,11 +3,18 @@
 LINKS = {
     "email": "kossovm@outlook.com",
     "linkedin": "https://linkedin.com/in/kossovm",
+    "whatsapp": "https://wa.me/kossovm",
+    "telegram": "https://t.me/kossovm",
+    "instagram": "https://instagram.com/kossovm",
     "report": "https://drive.google.com/file/d/1dAKIu0cBJoaM5M8uIntddyK7cyBX5Z4t/view",
     "pitch": "https://www.youtube.com/live/uZsEcgugEkk?si=HRDfIjXyWDRBzsy4&t=9840",
     "disaster": "https://b2a.kz/dispres",
     "aqylab": "https://b2a.kz/aqypres",
 }
+
+# Подвал всех страниц: один ник во всех соцсетях.
+HANDLE = "@kossovm"
+SOCIAL = [(name, LINKS[name.lower()]) for name in ("WhatsApp", "Telegram", "Instagram", "LinkedIn")]
 
 EN = {
     "name": "Maksim Kossov",

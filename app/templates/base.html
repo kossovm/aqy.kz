@@ -11,7 +11,11 @@
 <a class="skip" href="#main">{% block skip %}К содержанию{% endblock %}</a>
 {% block bar %}{% include "_bar.html" %}{% endblock %}
 {% block body %}{% endblock %}
-{% if source %}<footer class="wrap foot"><a href="{{ source }}" rel="noopener" data-keep>{{ "Source code" if lang == "en" else "Исходный код" }}</a></footer>{% endif %}
+<footer class="wrap foot" data-keep>
+  <span>{{ handle }}</span>
+  {% for name, url in social %}<a href="{{ url }}" rel="me noopener">{{ name }}</a>
+  {% endfor %}{% if source %}<a href="{{ source }}" rel="noopener">{{ "Source code" if lang == "en" else "Исходный код" }}</a>{% endif %}
+</footer>
 <div class="toast" role="status" aria-live="polite"></div>
 <script type="module" src="{{ asset('js/board.js') }}"></script>
 {% block scripts %}{% endblock %}

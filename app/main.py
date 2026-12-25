@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import guard, ratelimit, security, seed, shlink, shortener
 from .config import settings
-from .content import LINKS, PORTFOLIO, PUBLIC
+from .content import HANDLE, LINKS, PORTFOLIO, PUBLIC, SOCIAL
 from .db import migrate, pool
 from .tools import PDF_ORDER, PDF_TOOLS
 from .worker_client import Download, client, forward
@@ -92,7 +92,7 @@ def asset(path: str) -> str:
     return f"/static/{VERSION}/{path}"
 
 
-templates.env.globals.update(asset=asset, site=settings.public_url, host=settings.host, source=settings.source_url)
+templates.env.globals.update(asset=asset, site=settings.public_url, host=settings.host, source=settings.source_url, handle=HANDLE, social=SOCIAL)
 templates.env.trim_blocks = templates.env.lstrip_blocks = True
 
 
