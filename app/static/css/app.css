@@ -167,7 +167,7 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 .cv .contacts a, .cv .contacts span { padding: .4rem 0; }
 .cv section { margin-top: clamp(3.4rem, 8vh, 5rem); }
 /* живые проекты всегда в один ряд: на узком экране он листается вбок */
-.cv .sites { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; max-width: none; margin-top: clamp(2.6rem, 7vh, 4rem); }
+.cv .sites { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.1rem; max-width: none; margin-top: clamp(2.6rem, 7vh, 4rem); }
 .sites a { display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; padding-bottom: 1.1rem; overflow: hidden; background: var(--panel); border: 1.5px solid var(--edge); border-radius: var(--cut); corner-shape: bevel; color: var(--ink); text-decoration: none; transition: border-color .12s; }
 .sites a:hover, .sites a:focus-visible { border-color: var(--violet); color: var(--ink); }
 .sites img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border-bottom: 1.5px solid var(--edge); }
@@ -198,10 +198,12 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 .toast { position: fixed; z-index: 30; left: 50%; bottom: 1.5rem; width: max-content; max-width: calc(100% - 2rem); padding: .75rem 1.3rem; background: var(--ink); color: var(--bg); font-weight: 600; border-radius: .35rem; opacity: 0; transform: translate(-50%, .8rem); transition: opacity .18s, transform .18s; pointer-events: none; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-@media (max-width: 66rem) { .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 54rem) {
+@media (max-width: 66rem) {
+  .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cv .sites { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(76vw, 17rem); gap: .9rem; margin-inline: -1.25rem; padding: .2rem 1.25rem .8rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 1.25rem; }
   .sites a { scroll-snap-align: start; }
+}
+@media (max-width: 54rem) {
   .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 3.6rem; }
   .two { grid-template-columns: minmax(0, 1fr); }
   .stay { position: static; }

@@ -21,7 +21,7 @@
   <header>
     <h1 data-keep>{{ p.name }}</h1>
     <p class="lead" data-keep>{{ p.lead }}</p>
-    <p class="contacts" data-keep><a href="mailto:{{ links.email }}">{{ links.email }}</a> <a href="{{ links.linkedin }}" rel="me noopener">LinkedIn</a> <span>{{ p.ui.place }}</span></p>
+    <p class="contacts" data-keep><a href="mailto:{{ links.email }}">{{ links.email }}</a> <a href="{{ links.github }}" rel="me noopener">GitHub</a> <a href="{{ links.linkedin }}" rel="me noopener">LinkedIn</a> <span>{{ p.ui.place }}</span></p>
   </header>
   <nav class="sites" aria-label="{{ p.ui.sites }}">
     {% for id, (url, picture) in sites.items() %}

@@ -216,12 +216,12 @@ async def test_password_encrypts_and_limits_guessing(owner, guest):
 
 
 async def test_once_survives_bots_but_not_second_reader(owner, guest):
-    code = "/" + (await make(owner, "один раз", once=True))["code"]
+    code = "/" + (await make(owner, "шифр от сейфа", once=True))["code"]
     for _ in range(3):
         r = await guest.get(code)
-        assert r.status_code == 200 and "один раз" not in r.text
+        assert r.status_code == 200 and "шифр от сейфа" not in r.text
     url = note_url(r)
-    assert "один раз" in (await guest.post(url)).text
+    assert "шифр от сейфа" in (await guest.post(url)).text
     for again in (await guest.post(url), await guest.get(code)):
         assert again.status_code == 404 and "b2a.kz" not in again.text
     assert (await owner.get("/api/links")).json() == []
@@ -487,7 +487,7 @@ SITE_PAGES = ["/", "/login", "/qr", "/svg", *(f"/pdf/{x}" for x in main.PDF_TOOL
 
 @pytest.mark.parametrize("path", SITE_PAGES)
 async def test_page_is_fully_kazakh(guest, path):
-    page = (await guest.get(path, headers={"Accept-Language": "kk-KZ,kk;q=0.9,ru;q=0.8"})).text
+    page = (await guest.get(path + "?lang=kk")).text
     assert '<html lang="kk">' in page and 'hreflang="ru">Русский</a>' in page
     left = [ru for ru, kk in i18n.KK.items() if kk != ru and "{" not in ru and re.search(rf"(?<!\w){re.escape(html.escape(ru))}(?!\w)", page)]
     assert not left
@@ -498,7 +498,7 @@ async def test_language_is_chosen_once(guest):
     r = await guest.get("/pdf/word?lang=kk")
     assert "PDF-тен Word-қа" in r.text and 'href="?lang=ru"' in r.text
     assert "lang=kk" in r.headers["set-cookie"] and "HttpOnly" in r.headers["set-cookie"]
-    assert "Қысқарту" in (await guest.get("/", headers={"Accept-Language": "ru"})).text  # выбор сильнее языка браузера
+    assert "Қысқарту" in (await guest.get("/")).text
     assert "Мұнда ештеңе жоқ" in (await guest.get("/t/unknown", headers={"Accept-Language": "en"})).text
     assert "Сократить" in (await guest.get("/?lang=ru")).text
     assert "Сократить" in (await guest.get("/")).text
@@ -508,10 +508,13 @@ async def test_language_is_chosen_once(guest):
     assert "Қысқарту" in (await guest.get("/")).text and "Nothing here" in (await guest.get("/t/unknown")).text  # английский помнят только страницы получателя
 
 
-@pytest.mark.parametrize("accept,expected", [
-    ("", "ru"), ("ru-RU,ru;q=0.9,kk;q=0.8", "ru"), ("kk", "kk"), ("en-US,en;q=0.9", "ru"), ("en-US,kk;q=0.5", "kk"), ("uz,kk", "ru"), (",;q=,", "ru")])
-async def test_language_follows_browser(guest, accept, expected):
-    assert f'<html lang="{expected}">' in (await guest.get("/", headers={"Accept-Language": accept})).text
+@pytest.mark.parametrize("accept,receiver", [
+    ("", "ru"), ("*", "ru"), (",;q=,", "ru"), ("ru-RU,ru;q=0.9,kk;q=0.8", "ru"), ("kk-KZ,kk;q=0.9", "ru"), ("en-US,kk;q=0.5", "ru"), ("en-US,en;q=0.9", "en"), ("de", "en")])
+async def test_russian_until_another_language_is_chosen(guest, accept, receiver):
+    """Сайт открывается на русском при любом браузере. Английский сам появится только у получателя ссылки, который русского не знает."""
+    browser = {"Accept-Language": accept}
+    assert '<html lang="ru">' in (await guest.get("/", headers=browser)).text
+    assert f'<html lang="{receiver}">' in (await guest.get("/t/unknown", headers=browser)).text
 
 
 async def test_errors_speak_the_language_of_the_page(guest, owner):
@@ -527,7 +530,7 @@ async def test_errors_speak_the_language_of_the_page(guest, owner):
 
 
 async def test_unknown_address_in_kazakh(guest):
-    r = await guest.get("/abc-kk", headers={"Accept-Language": "kk"})
+    r = await guest.get("/abc-kk?lang=kk")
     assert r.status_code == 404 and "Асқар ағайдан" in r.text and "https://b2a.kz/abc-kk" in r.text
 
 

@@ -143,16 +143,17 @@ app.add_middleware(SecurityHeaders)
 
 
 SITE = ("ru", "kk")  # языки самого сайта. Страницы получателя и портфолио есть ещё и на английском
-NEAR = {"be": "ru", "uk": "ru", "ky": "ru", "uz": "ru"}
+HERE = {"ru", "kk", "be", "uk", "ky", "uz"}  # есть хоть один такой язык в браузере, значит русский подходит
 
 
 def lang_of(request: Request, known: tuple = SITE) -> str:
-    """Сначала то, что выбрал человек: ?lang=, язык открытой страницы, cookie. Потом языки браузера. Иначе первый из списка."""
-    browser = [x.split(";")[0].strip()[:2] for x in request.headers.get("accept-language", "").lower().split(",")]
-    for code in (request.query_params.get("lang"), request.headers.get("x-lang"), *request.cookies.get("lang", "").split("-"), *(NEAR.get(x, x) for x in browser)):
+    """Что выбрал человек: ?lang=, язык открытой страницы, cookie. Не выбирал, значит русский, что бы ни стояло в браузере.
+    Исключение: получателю ссылки, у которого в браузере только чужие языки, страница откроется на английском."""
+    for code in (request.query_params.get("lang"), request.headers.get("x-lang"), *request.cookies.get("lang", "").split("-")):
         if code in known:
             return code
-    return known[0]
+    browser = {x.strip()[:2] for x in request.headers.get("accept-language", "").lower().split(",") if x.strip()[:1].isalpha()}
+    return "en" if "en" in known and browser and not browser & HERE else "ru"
 
 
 def page(request: Request, template: str, status: int = 200, lang: str = "", **context) -> HTMLResponse:
@@ -167,7 +168,7 @@ def page(request: Request, template: str, status: int = 200, lang: str = "", **c
 
 
 def public(request: Request, template: str, status: int = 200, **context) -> HTMLResponse:
-    lang = lang_of(request, ("en", *SITE))
+    lang = lang_of(request, (*SITE, "en"))
     r = page(request, template, status, lang=lang, t=PUBLIC[lang], **context)
     r.headers["X-Robots-Tag"] = "noindex, nofollow"
     r.headers["Referrer-Policy"] = "no-referrer"

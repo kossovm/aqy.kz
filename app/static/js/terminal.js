@@ -1,6 +1,6 @@
 // Терминал поверх портфолио, сделан как монитор порта: загрузочный лог, скорость в бодах,
 // темы это цвета паяльной маски. Факты берёт прямо со страницы, своих копий не держит.
-import { burst } from "./board.js";
+import { burst, pulses } from "./board.js";
 import { $, $$, copy, el, life } from "./ui.js";
 import { lang, t as local } from "./i18n.js";
 
@@ -50,6 +50,7 @@ function article(a, full) {
 }
 
 // ---------- команды ----------
+const calm = t("На устройстве включено «меньше движения», поэтому импульсов нет.", "Your device asks for reduced motion, so there are no pulses.");
 const commands = {
   help: [["помощь", "көмек", "?"], t("список команд", "list commands"), () => {
     Object.entries(commands).filter(([, c]) => c[1]).forEach(([name, c]) => say(["b", name.padEnd(10)], c[1]));
@@ -71,6 +72,16 @@ const commands = {
   theme: [["тема", "түс", "mask"], t("цвет платы: ", "board colour: ") + boardTheme.names.join(", "), name => {
     if (!name) name = boardTheme.names[(boardTheme.names.indexOf(boardTheme.get()) + 1) % boardTheme.names.length];
     say(boardTheme.set(name) ? t("Маска: ", "Solder mask: ") + name : t("Такой маски нет. Есть: ", "No such mask. Try: ") + boardTheme.names.join(", "));
+  }],
+  pulse: [["импульсы", "импульс", "импульстер", "ток"], t("импульсы на плате: от 0 до 10", "pulses on the board: 0 to 10"), n => {
+    const known = /^\d+$/.test(n) && +n <= pulses.most;
+    if (known) pulses.set(+n);
+    const now = pulses.get();
+    say(["b", "#".repeat(now) + ".".repeat(pulses.most - now)], ` ${now}/${pulses.most}`);
+    if (!known) say(t("Напиши число от 0 до {most}, обычно {usual}. Например: pulse 8", "Pick a number from 0 to {most}, the default is {usual}. Example: pulse 8", pulses));
+    else if (still.matches) say(calm);
+    else if (!now) say(t("На плате тихо. Импульсы пойдут только от твоих действий.", "The board is quiet. Pulses will only answer what you do."));
+    else if (now === pulses.most) say(t("Максимум. Предохранитель пока держит.", "Maximum. The fuse is holding, for now."));
   }],
   baud: [["бод"], t("скорость порта: 300, 9600, 115200", "port speed: 300, 9600, 115200"), n => {
     if (![300, 1200, 9600, 19200, 57600, 115200].includes(+n)) return say(t("Бывает 300, 1200, 9600, 19200, 57600, 115200.", "Pick 300, 1200, 9600, 19200, 57600 or 115200."));
@@ -94,7 +105,7 @@ const commands = {
   blink: [["мигни", "led"], "", () => { say(t("Hello, world для железа:", "Hello, world, hardware edition:")); say("digitalWrite(LED_BUILTIN, HIGH); delay(1000);"); let n = 0; const id = setInterval(() => { box.style.borderColor = n++ % 2 ? "" : "var(--spark)"; if (n > 7) { clearInterval(id); box.style.borderColor = ""; } }, still.matches ? 1000 : 400); }],
   solder: [["паяй", "smoke", "дым"], "", () => { say("    )  ("); say("   (   ) )"); say("    ) ( ("); say(t("Волшебный дым вышел. Обратно он не заходит.", "The magic smoke got out. It does not go back in.")); }],
   coffee: [["кофе"], "", () => { say("418 I'm a teapot"); say(t("Кофе варили кофейни с AqyPOS. Я только считал зёрна по FIFO.", "The coffee was made by the shops on AqyPOS. I just counted the beans, FIFO.")); }],
-  ping: [["пинг"], "", () => { burst(); say(t("Импульс ушёл. Посмотри на плату под окном.", "Pulse sent. Watch the board behind this window.")); }],
+  ping: [["пинг"], "", () => { burst(); say(still.matches ? calm : t("Импульс ушёл. Посмотри на плату под окном.", "Pulse sent. Watch the board behind this window.")); }],
   sudo: [["su"], "", () => say(t("Прав нет. Зато есть паяльник.", "Permission denied. I do have a soldering iron, though."))],
   rm: [["format"], "", () => say(t("Дорожки медные. Удалить можно только ножом.", "The traces are copper. You would need a knife."))],
   reset: [["reboot", "перезагрузка"], "", () => { wipe(); boot(); }],
@@ -181,7 +192,7 @@ input.addEventListener("keydown", e => {
   else if (e.key === "Tab" && input.value) { // подсказка по Tab, пустое поле Tab просто покидает
     const [w, arg] = input.value.split(/\s+/), pool = arg === undefined ? names.filter(n => commands[n][1] || n === "open") : w === "open" ? projects().map(a => a.id) : w === "theme" ? boardTheme.names : [];
     const hit = pool.filter(n => n.startsWith((arg ?? w).toLowerCase()));
-    if (hit.length === 1) { e.preventDefault(); input.value = arg === undefined ? hit[0] + (["open", "theme", "baud", "lang"].includes(hit[0]) ? " " : "") : `${w} ${hit[0]}`; }
+    if (hit.length === 1) { e.preventDefault(); input.value = arg === undefined ? hit[0] + (["open", "theme", "pulse", "baud", "lang"].includes(hit[0]) ? " " : "") : `${w} ${hit[0]}`; }
     else if (hit.length) { e.preventDefault(); say(["i", hit.join("  ")]); }
   }
 });

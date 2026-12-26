@@ -2,6 +2,7 @@
 
 LINKS = {
     "email": "kossovm@outlook.com",
+    "github": "https://github.com/kossovm",
     "linkedin": "https://linkedin.com/in/kossovm",
     "whatsapp": "https://wa.me/kossovm",
     "telegram": "https://t.me/kossovm",
@@ -14,10 +15,11 @@ LINKS = {
 
 # Подвал всех страниц: один ник во всех соцсетях.
 HANDLE = "@kossovm"
-SOCIAL = [(name, LINKS[name.lower()]) for name in ("WhatsApp", "Telegram", "Instagram", "LinkedIn")]
+SOCIAL = [(name, LINKS[name.lower()]) for name in ("GitHub", "WhatsApp", "Telegram", "Instagram", "LinkedIn")]
 
 # Живые проекты одним рядом: адрес и картинка из static/img/works. Названия и подписи лежат в каждом языке под теми же именами.
 SITES = {
+    "github": (LINKS["github"], "github.svg"),
     "qb": ("https://qb.aqy.kz", "qb.svg"),
     "dorm": ("https://dorm.kz", "dorm.svg"),
     "room": ("https://dorm.kz/404", "room404.webp"),
@@ -34,6 +36,7 @@ EN = {
         "board": "Colour", "terminal": "Terminal", "close": "Close", "command": "Command", "place": "Aktobe, Kazakhstan", "sites": "Live projects",
     },
     "sites": {
+        "github": ["GitHub", "The code of this site and my other projects"],
         "qb": ["Question Bank", "SAT and NUET question bank for Turan school"],
         "dorm": ["dorm.kz", "Management system for student houses with an AI agent on WhatsApp"],
         "room": ["Room 404", "My room in a student house. An Almaty screensaver with a music player and easter eggs"],
@@ -116,6 +119,7 @@ RU = {
         "board": "Цвет", "terminal": "Терминал", "close": "Закрыть", "command": "Команда", "place": "Актобе, Казахстан", "sites": "Живые проекты",
     },
     "sites": {
+        "github": ["GitHub", "Код этого сайта и других моих проектов"],
         "qb": ["Question Bank", "Банк вопросов SAT и NUET для школы Turan"],
         "dorm": ["dorm.kz", "Система менеджмента студенческих домов с ИИ-агентом на базе WhatsApp"],
         "room": ["Комната 404", "Моя комната в студенческом доме. Алматинская заставка с плеером и пасхалками"],
@@ -198,6 +202,7 @@ KK = {
         "board": "Түс", "terminal": "Терминал", "close": "Жабу", "command": "Команда", "place": "Ақтөбе, Қазақстан", "sites": "Жұмыс істеп тұрған жобалар",
     },
     "sites": {
+        "github": ["GitHub", "Осы сайттың және басқа жобаларымның коды"],
         "qb": ["Question Bank", "Turan мектебіне арналған SAT және NUET сұрақтар банкі"],
         "dorm": ["dorm.kz", "Студенттік үйлерді басқару жүйесі, WhatsApp негізіндегі ЖИ-агенті бар"],
         "room": ["404-бөлме", "Студенттік үйдегі менің бөлмем. Плеері мен пасхалкалары бар алматылық экран сақтағыш"],

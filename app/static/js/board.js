@@ -5,7 +5,8 @@
 // (data-source) к инструментам (data-net), затем пустое место заполняют пучки дорожек.
 // Повороты только на 45 градусов, как на настоящей плате.
 //
-// Наружу: burst() пускает импульс по всем цепям от источника, run(el) по одной.
+// Наружу: burst() пускает импульс по всем цепям от источника, run(el) по одной,
+// pulses.set(0…10) меняет, как часто импульсы бегут сами.
 
 const PITCH = 11;
 const DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
@@ -189,8 +190,9 @@ function fill(busy, layer, rnd, W) {
 }
 
 function pulse(net, back = false) {
-  if (still.matches || !net || document.hidden || count > 26) return;
+  if (still.matches || !net || document.hidden || count > 40) return;
   const tail = Math.min(90, net.length * .5), time = Math.max(420, net.length / .42);
+  const on = live; // после переразводки счёт начинается заново, старые импульсы его не трогают
   count++;
   const shots = [["", tail], ["tip", 10]].map(([cls, len]) => {
     const p = make("path", { d: net.d, class: cls, "stroke-dasharray": `${len} ${net.length + 200}` }, live);
@@ -199,7 +201,7 @@ function pulse(net, back = false) {
     return p.animate(frames.map(strokeDashoffset => ({ strokeDashoffset })), { duration: time, easing: "cubic-bezier(.45,.1,.6,.95)" })
       .finished.catch(() => {}).then(() => p.remove());
   });
-  Promise.all(shots).then(() => { count--; });
+  Promise.all(shots).then(() => { if (on === live) count--; });
 }
 
 function light(net) {
@@ -220,11 +222,33 @@ export function burst() {
 }
 const visible = n => n.bottom > scrollY && n.top < scrollY + innerHeight;
 
+// ---------- плата живёт своей жизнью: время от времени по одной из видимых дорожек идёт импульс ----------
+const USUAL = 5, MOST = 10;
+let level = USUAL, next = 0;
+function recall() { // выбор общий для всех страниц и вкладок
+  let n = null;
+  try { n = localStorage.getItem("pulse"); } catch { /* хранилище закрыто */ }
+  level = /^\d+$/.test(n ?? "") && +n <= MOST ? +n : USUAL;
+}
+recall();
+function beat() { // шаг шкалы меняет частоту примерно в полтора раза, на 0 таймера нет совсем
+  clearTimeout(next);
+  if (!level) return;
+  const seen = nets.filter(n => n.length > 90 && visible(n));
+  if (seen.length && count < level * 1.6) pulse(seen[Math.floor(Math.random() * seen.length)], Math.random() < .5);
+  next = setTimeout(beat, (innerWidth < 700 ? 1000 : 420) * 2 ** ((USUAL - level) / 1.6));
+}
+export const pulses = {
+  most: MOST, usual: USUAL, still, get: () => level,
+  set(n) { level = n; try { localStorage.setItem("pulse", n); } catch { /* хранилище закрыто */ } beat(); },
+};
+
 if (root) {
+  // Не в start: в фоновой вкладке он ждёт первого показа, а выбор могут поменять раньше.
+  addEventListener("storage", e => { if (e.key === "pulse") { recall(); beat(); } });
+  addEventListener("pageshow", e => { if (e.persisted) { recall(); beat(); } }); // вернулись кнопкой «Назад»
   const start = () => {
-    build();
-    // Пустая плата живёт своей жизнью: раз в секунду по одной из видимых дорожек идёт импульс.
-    setInterval(() => { const seen = nets.filter(n => n.length > 90 && visible(n)); if (seen.length && count < 8) pulse(seen[Math.floor(Math.random() * seen.length)], Math.random() < .5); }, innerWidth < 700 ? 1000 : 420);
+    build(); beat();
   };
   (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(start));
   // Переразводим, когда меняется ширина, высота страницы или появляется новый блок.
