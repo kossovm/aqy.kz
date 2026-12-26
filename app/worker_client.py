@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.requests import ClientDisconnect
 
 from .config import settings
+from .i18n import Say, tr
 
 OPS = {"merge", "split", "pages", "compress", "ocr", "text", "word", "images", "numbers",
        "watermark", "protect", "unlock", "preview", "office", "topdf", "svg"}
@@ -40,14 +41,14 @@ class Download(StreamingResponse):
             await self.answer.aclose()
 
 
-async def forward(op: str, request: Request):
+async def forward(op: str, request: Request, lang: str = "ru"):
     if op not in OPS:
         raise HTTPException(404, "Нет такой операции.")
     kind = request.headers.get("content-type", "")
     if not kind.startswith("multipart/form-data"):
         raise HTTPException(400, "Жду файл.")
     limit = settings.max_upload_mb * 1024 * 1024
-    too_big = f"Больше {settings.max_upload_mb} МБ за раз нельзя."
+    too_big = Say("Больше {mb} МБ за раз нельзя.", mb=settings.max_upload_mb)
     if int(request.headers.get("content-length") or 0) > limit + 65536:
         raise HTTPException(413, too_big)
 
@@ -65,7 +66,7 @@ async def forward(op: str, request: Request):
         received = True
 
     sending = asyncio.create_task(client.send(
-        client.build_request("POST", f"/run/{op}", content=body(), headers={"content-type": kind}), stream=True))
+        client.build_request("POST", f"/run/{op}", params={"lang": lang}, content=body(), headers={"content-type": kind}), stream=True))
     try:
         while not (await asyncio.wait({sending}, timeout=1))[0]:
             if received:
@@ -92,7 +93,7 @@ async def forward(op: str, request: Request):
         try:
             text = (await answer.aread() and answer.json())["error"]
         except (ValueError, KeyError, TypeError):
-            text = "Обработчик файлов ответил ошибкой."
+            text = tr(lang, "Обработчик файлов ответил ошибкой.")
         finally:
             await answer.aclose()
         return JSONResponse({"error": text}, status_code=answer.status_code if answer.status_code < 500 else 502)

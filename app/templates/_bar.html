@@ -1,8 +1,9 @@
 <header class="wrap bar" data-keep>
-  <a class="brand" href="/" aria-label="{{ host }}, главная">{{ host }}{% include "_slash.html" %}</a>
-  {% if owner %}<a href="/admin">Мои ссылки</a>{% endif %}
-  <a href="/portfolio">Портфолио</a>
-  <a href="/portfolio/ru#terminal">Терминал</a>
-  <button type="button" data-theme-switch>Цвет</button>
-  {% if owner %}<form method="post" action="/logout"><button>Выйти</button></form>{% else %}<a href="/login">Войти</a>{% endif %}
+  <a class="brand" href="/" aria-label="{{ _("{host}, главная", host=host) }}">{{ host }}{% include "_slash.html" %}</a>
+  {% if owner %}<a href="/admin">{{ _("Мои ссылки") }}</a>{% endif %}
+  <a href="/portfolio/{{ lang }}">{{ _("Портфолио") }}</a>
+  <a href="/portfolio/{{ lang }}#terminal">{{ _("Терминал") }}</a>
+  <a href="{{ switch }}" lang="{{ other }}" hreflang="{{ other }}">{{ "Русский" if other == "ru" else "Қазақша" }}</a>
+  <button type="button" data-theme-switch>{{ _("Цвет") }}</button>
+  {% if owner %}<form method="post" action="/logout"><button>{{ _("Выйти") }}</button></form>{% else %}<a href="/login">{{ _("Войти") }}</a>{% endif %}
 </header>

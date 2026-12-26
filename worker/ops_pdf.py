@@ -19,18 +19,18 @@ OCR_LANGS = {"rus", "kaz", "eng"}
 def open_pdf(f: InFile, allow_locked: bool = False) -> pymupdf.Document:
     with open(f.path, "rb") as fh:
         if b"%PDF-" not in fh.read(1024):
-            raise UserError(f"«{f.name}» не похож на PDF.")
+            raise UserError("«{name}» не похож на PDF.", name=f.name)
     try:
         doc = pymupdf.open(f.path, filetype="pdf")
     except Exception:
-        raise UserError(f"«{f.name}» повреждён, открыть не получилось.") from None
+        raise UserError("«{name}» повреждён, открыть не получилось.", name=f.name) from None
     if doc.needs_pass and not allow_locked:
-        raise UserError(f"«{f.name}» закрыт паролем. Сначала сними его инструментом «Снять пароль».")
+        raise UserError("«{name}» закрыт паролем. Сначала сними его инструментом «Снять пароль».", name=f.name)
     if not doc.needs_pass:
         if doc.page_count == 0:
-            raise UserError(f"В «{f.name}» нет страниц.")
+            raise UserError("В «{name}» нет страниц.", name=f.name)
         if doc.page_count > MAX_PAGES:
-            raise UserError(f"В «{f.name}» больше {MAX_PAGES} страниц, это слишком много.")
+            raise UserError("В «{name}» больше {n} страниц, это слишком много.", name=f.name, n=MAX_PAGES)
     return doc
 
 
@@ -59,7 +59,7 @@ def merge(job: Job) -> Path:
         result.insert_pdf(doc)
         doc.close()
     result.set_toc(toc)
-    job.notes.append(f"Файлов: {len(job.files)}, страниц: {result.page_count}")
+    job.note("Файлов: {n}, страниц: {pages}", n=len(job.files), pages=result.page_count)
     return save(result, job.out / f"{job.files[0].stem} + {len(job.files) - 1}.pdf")
 
 
@@ -86,16 +86,15 @@ def split(job: Job) -> Path:
             for p in g:
                 part.insert_pdf(doc, from_page=p, to_page=p)
         if mode == "extract":
-            label = "выбранные страницы"
+            target = job.result(f.stem, "выбранные страницы", "pdf")
         else:
-            label = f"стр {g[0] + 1}" if len(g) == 1 else f"стр {g[0] + 1}-{g[-1] + 1}"
-        target = job.out / f"{f.stem} - {label}.pdf"
+            target = job.result(f.stem, "стр {n}", "pdf", n=g[0] + 1 if len(g) == 1 else f"{g[0] + 1}-{g[-1] + 1}")
         if target in files:  # один и тот же диапазон указали дважды
             continue
         files.append(save(part, target))
         part.close()
-    job.notes.append(f"Файлов получилось: {len(files)}")
-    return files[0] if len(files) == 1 else zip_dir(files, job.out / f"{f.stem} - по частям.zip")
+    job.note("Файлов получилось: {n}", n=len(files))
+    return files[0] if len(files) == 1 else zip_dir(files, job.result(f.stem, "по частям", "zip"))
 
 
 def pages(job: Job) -> Path:
@@ -123,8 +122,8 @@ def pages(job: Job) -> Path:
     for page, (_, rot) in zip(out, plan):
         if rot:
             page.set_rotation((page.rotation + rot) % 360)
-    job.notes.append(f"Страниц: {len(plan)}")
-    return save(out, job.out / f"{f.stem} - страницы.pdf")
+    job.note("Страниц: {n}", n=len(plan))
+    return save(out, job.result(f.stem, "страницы", "pdf"))
 
 
 def compress(job: Job) -> Path:
@@ -139,15 +138,15 @@ def compress(job: Job) -> Path:
         doc.subset_fonts()
     except Exception:
         pass  # нестандартный шрифт: оставляем как есть, остальное всё равно сожмётся
-    target = job.out / f"{f.stem} - сжатый.pdf"
+    target = job.result(f.stem, "сжатый", "pdf")
     doc.save(target, garbage=4, deflate=True, deflate_images=True, deflate_fonts=True, use_objstms=1, clean=True)
     after = target.stat().st_size
     if after >= before * 0.98:
         shutil.copyfile(f.path, target)
-        advice = "" if dpi == 72 else ", попробуй уровень сильнее"
-        job.notes.append(f"Файл уже плотный: {human_size(before)}. Вернул его без изменений{advice}.")
+        job.note("Файл уже плотный: {size}. Вернул его без изменений." if dpi == 72 else
+                 "Файл уже плотный: {size}. Вернул его без изменений, попробуй уровень сильнее.", size=human_size(before))
     else:
-        job.notes.append(f"Было {human_size(before)}, стало {human_size(after)}: меньше на {round(100 - after / before * 100)}%")
+        job.note("Было {before}, стало {after}: меньше на {n}%", before=human_size(before), after=human_size(after), n=round(100 - after / before * 100))
     return target
 
 
@@ -174,10 +173,10 @@ def is_scan(doc: pymupdf.Document) -> bool:
 def ocr(job: Job) -> Path:
     f = job.one
     open_pdf(f).close()
-    target = job.out / f"{f.stem} - с текстом.pdf"
+    target = job.result(f.stem, "с текстом", "pdf")
     _run_ocr(job, f.path, target)
     chars = sum(len(p.get_text().strip()) for p in pymupdf.open(target))
-    job.notes.append(f"Знаков текста в файле: {chars}. Теперь по нему работают поиск и копирование.")
+    job.note("Знаков текста в файле: {n}. Теперь по нему работают поиск и копирование.", n=chars)
     return target
 
 
@@ -188,7 +187,7 @@ def text(job: Job) -> Path:
         ready = job.tmp / "ocr.pdf"
         _run_ocr(job, f.path, ready)
         doc = pymupdf.open(ready)
-        job.notes.append("Это скан, текст распознан. Проверь имена и цифры.")
+        job.note("Это скан, текст распознан. Проверь имена и цифры.")
     target = job.out / f"{f.stem}.txt"
     target.write_text("\n\n".join(p.get_text(sort=True).rstrip() for p in doc) + "\n", encoding="utf-8")
     return target
@@ -207,7 +206,7 @@ def to_word(job: Job) -> Path:
     if scan:
         src = job.tmp / "ocr.pdf"
         _run_ocr(job, f.path, src)
-        job.notes.append("Это скан: текст распознан, вёрстка простая. Проверь имена и цифры.")
+        job.note("Это скан: текст распознан, вёрстка простая. Проверь имена и цифры.")
     target = job.out / f"{f.stem}.docx"
     convert(src, target, scanned=scan)
     return target
@@ -227,8 +226,8 @@ def to_images(job: Job) -> Path:
         target = job.out / (f"{f.stem}.{ext}" if doc.page_count == 1 else f"{f.stem} - {i:0{width}}.{ext}")
         pix.save(target, jpg_quality=88) if ext == "jpg" else pix.save(target)
         files.append(target)
-    job.notes.append(f"Картинок: {len(files)}")
-    return files[0] if len(files) == 1 else zip_dir(files, job.out / f"{f.stem} - картинки.zip")
+    job.note("Картинок: {n}", n=len(files))
+    return files[0] if len(files) == 1 else zip_dir(files, job.result(f.stem, "картинки", "zip"))
 
 
 def numbers(job: Job) -> Path:
@@ -249,7 +248,7 @@ def numbers(job: Job) -> Path:
         x = {"center": (box.width - w) / 2, "right": box.width - w - 36, "left": 36}[place]
         point = pymupdf.Point(x, box.height - 24) * page.derotation_matrix
         page.insert_text(point, label, fontsize=size, fontname="aqynum", fontfile=font_path(), rotate=page.rotation)
-    return save(doc, job.out / f"{f.stem} - с номерами.pdf")
+    return save(doc, job.result(f.stem, "с номерами", "pdf"))
 
 
 def font_path() -> str:
@@ -275,7 +274,7 @@ def watermark(job: Job) -> Path:
         writer.append(pymupdf.Point(center.x - width / 2, center.y + size * 0.35), label, font=font, fontsize=size)
         angle = pymupdf.Matrix(1, 1).prerotate(-45 if box.height >= box.width else -30)
         writer.write_text(page, morph=(center, angle), overlay=True)
-    return save(doc, job.out / f"{f.stem} - с водяным знаком.pdf")
+    return save(doc, job.result(f.stem, "с водяным знаком", "pdf"))
 
 
 def protect(job: Job) -> Path:
@@ -284,7 +283,7 @@ def protect(job: Job) -> Path:
     if not 1 <= len(password.encode()) <= 127:
         raise UserError("Нужен пароль, не длиннее 127 символов.")
     doc = open_pdf(f)
-    return save(doc, job.out / f"{f.stem} - с паролем.pdf",
+    return save(doc, job.result(f.stem, "с паролем", "pdf"),
                 encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw=password, owner_pw=password)
 
 
@@ -295,8 +294,8 @@ def unlock(job: Job) -> Path:
         if not doc.authenticate(str(job.params.get("password") or "")):
             raise UserError("Пароль не подошёл.")
     elif not doc.metadata.get("encryption"):
-        job.notes.append("На файле и не было пароля.")
-    return save(doc, job.out / f"{f.stem} - без пароля.pdf", encryption=pymupdf.PDF_ENCRYPT_NONE)
+        job.note("На файле и не было пароля.")
+    return save(doc, job.result(f.stem, "без пароля", "pdf"), encryption=pymupdf.PDF_ENCRYPT_NONE)
 
 
 def preview(job: Job) -> Path:

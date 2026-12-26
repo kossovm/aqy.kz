@@ -1,5 +1,6 @@
 import { $, $$, el, picked, save, show, toast } from "./ui.js";
 import { build, paint } from "./qr-core.js";
+import { t } from "./i18n.js";
 
 const form = $("#form"), canvas = $("#qr");
 let logo = null, svg = "", turn = 0;
@@ -32,7 +33,7 @@ async function draw() {
   $("#paper").disabled = $("#clear").checked;
   show($("#nologo"), logo); show($("#logo-size-box"), logo); show($("#plate-box"), logo);
   const ok = $$("#png, #svg, #copy");
-  if (!value) { ok.forEach(b => (b.disabled = true)); return verdict("", wifi ? "Впиши имя сети." : "Впиши ссылку или текст."); }
+  if (!value) { ok.forEach(b => (b.disabled = true)); return verdict("", t(wifi ? "Впиши имя сети." : "Впиши ссылку или текст.")); }
   const o = { dots: picked(form, "dots"), eyes: picked(form, "eyes"), ink: $("#ink").value, eye: $("#eye").value, paper: $("#paper").value,
     clear: $("#clear").checked, logo, logoSize: +$("#logo-size").value, plate: $("#plate").checked };
   try {
@@ -42,10 +43,10 @@ async function draw() {
   if (mine !== turn) return; // пока рисовали, настройки уже поменяли
   ok.forEach(b => (b.disabled = false));
   const paper = o.clear ? "#ffffff" : o.paper, weak = Math.min(contrast(o.ink, paper), contrast(o.eye, paper));
-  if (!readable(value)) return verdict("no", logo ? "Не считывается. Уменьши картинку или выбери точки попроще." : "Не считывается. Сделай точки темнее фона.");
-  if (light(o.ink) > light(paper)) return verdict("no", "Считывается, но светлое на тёмном понимают не все камеры.");
-  if (weak < 3) return verdict("no", "Считывается, но контраст слабый: на бумаге или солнце может не сработать.");
-  verdict("ok", o.clear ? "Проверил: считывается. Клади на светлый фон." : "Проверил: считывается.");
+  if (!readable(value)) return verdict("no", t(logo ? "Не считывается. Уменьши картинку или выбери точки попроще." : "Не считывается. Сделай точки темнее фона."));
+  if (light(o.ink) > light(paper)) return verdict("no", t("Считывается, но светлое на тёмном понимают не все камеры."));
+  if (weak < 3) return verdict("no", t("Считывается, но контраст слабый: на бумаге или солнце может не сработать."));
+  verdict("ok", t(o.clear ? "Проверил: считывается. Клади на светлый фон." : "Проверил: считывается."));
 }
 
 $("#logo").addEventListener("change", async e => {
@@ -60,7 +61,7 @@ $("#logo").addEventListener("change", async e => {
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
     logo = { url: c.toDataURL("image/png"), w: c.width, h: c.height };
     draw();
-  } catch { toast("Эту картинку браузер не открыл"); }
+  } catch { toast(t("Эту картинку браузер не открыл")); }
 });
 $("#nologo").addEventListener("click", () => { logo = null; draw(); });
 form.addEventListener("submit", e => e.preventDefault());
@@ -71,7 +72,7 @@ const png = async () => { const c = el("canvas"); await paint(svg, c, 2048); ret
 $("#png").addEventListener("click", async () => save(await png(), "qr.png"));
 $("#svg").addEventListener("click", () => save(new Blob([svg], { type: "image/svg+xml" }), "qr.svg"));
 $("#copy").addEventListener("click", async () => {
-  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png() })]); toast("Картинка скопирована"); } catch { toast("Браузер не дал скопировать, скачай PNG"); }
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": png() })]); toast(t("Картинка скопирована")); } catch { toast(t("Браузер не дал скопировать, скачай PNG")); }
 });
 addEventListener("DOMContentLoaded", draw);
 if (document.readyState === "complete") draw();

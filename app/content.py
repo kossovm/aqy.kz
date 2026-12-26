@@ -1,4 +1,4 @@
-"""Тексты сайта и портфолио на двух языках."""
+"""Портфолио и страницы получателя ссылки на трёх языках. Остальные тексты сайта переведены в i18n.py."""
 
 LINKS = {
     "email": "kossovm@outlook.com",
@@ -16,14 +16,28 @@ LINKS = {
 HANDLE = "@kossovm"
 SOCIAL = [(name, LINKS[name.lower()]) for name in ("WhatsApp", "Telegram", "Instagram", "LinkedIn")]
 
+# Живые проекты одним рядом: адрес и картинка из static/img/works. Названия и подписи лежат в каждом языке под теми же именами.
+SITES = {
+    "qb": ("https://qb.aqy.kz", "qb.svg"),
+    "dorm": ("https://dorm.kz", "dorm.svg"),
+    "room": ("https://dorm.kz/404", "room404.webp"),
+    "tezjol": ("https://aqy.kz/tezjol", "tezjol.svg"),
+}
+
 EN = {
     "name": "Maksim Kossov",
     "title": "Maksim Kossov: hardware, machine learning, web",
     "lead": "Computer Science student at Satbayev University × City University of Hong Kong. Founder of AqyPOS, the .project tech incubator and the technology lab at Aqbobek Technopark.",
     "ui": {
         "work": "Projects", "awards": "Awards", "skills": "Skills", "education": "Education", "skip": "Skip to content",
-        "other_lang": "Русский", "other_code": "ru", "other_href": "/portfolio/ru", "here": "/portfolio",
-        "board": "Colour", "terminal": "Terminal", "close": "Close", "command": "Command", "place": "Aktobe, Kazakhstan",
+        "here": "/portfolio",
+        "board": "Colour", "terminal": "Terminal", "close": "Close", "command": "Command", "place": "Aktobe, Kazakhstan", "sites": "Live projects",
+    },
+    "sites": {
+        "qb": ["Question Bank", "SAT and NUET question bank for Turan school"],
+        "dorm": ["dorm.kz", "Management system for student houses with an AI agent on WhatsApp"],
+        "room": ["Room 404", "My room in a student house. An Almaty screensaver with a music player and easter eggs"],
+        "tezjol": ["Tezjol", "First-semester web programming project. Every line of every file has been read!"],
     },
     "work": [
         {
@@ -98,8 +112,14 @@ RU = {
     "lead": "Студент Computer Science в Satbayev University × City University of Hong Kong. Основатель AqyPOS, техноинкубатора .project и технологической лаборатории Aqbobek Technopark.",
     "ui": {
         "work": "Проекты", "awards": "Награды", "skills": "Навыки", "education": "Образование", "skip": "К содержанию",
-        "other_lang": "English", "other_code": "en", "other_href": "/portfolio", "here": "/portfolio/ru",
-        "board": "Цвет", "terminal": "Терминал", "close": "Закрыть", "command": "Команда", "place": "Актобе, Казахстан",
+        "here": "/portfolio/ru",
+        "board": "Цвет", "terminal": "Терминал", "close": "Закрыть", "command": "Команда", "place": "Актобе, Казахстан", "sites": "Живые проекты",
+    },
+    "sites": {
+        "qb": ["Question Bank", "Банк вопросов SAT и NUET для школы Turan"],
+        "dorm": ["dorm.kz", "Система менеджмента студенческих домов с ИИ-агентом на базе WhatsApp"],
+        "room": ["Комната 404", "Моя комната в студенческом доме. Алматинская заставка с плеером и пасхалками"],
+        "tezjol": ["Tezjol", "Проект 1 семестра по веб-программированию. Прочитана каждая строчка каждого файла!"],
     },
     "work": [
         {
@@ -168,7 +188,89 @@ RU = {
     "languages": ["Языки", "русский (родной), казахский (свободно), английский (продвинутый)"],
 }
 
-PORTFOLIO = {"en": EN, "ru": RU}
+KK = {
+    "name": "Максим Косов",
+    "title": "Максим Косов: электроника, машиналық оқыту, веб",
+    "lead": "Satbayev University × City University of Hong Kong университеттерінің Computer Science студенті. AqyPOS-тың, .project техноинкубаторының және Aqbobek Technopark технологиялық зертханасының негізін қалаушы.",
+    "ui": {
+        "work": "Жобалар", "awards": "Марапаттар", "skills": "Дағдылар", "education": "Білімі", "skip": "Мазмұнға өту",
+        "here": "/portfolio/kk",
+        "board": "Түс", "terminal": "Терминал", "close": "Жабу", "command": "Команда", "place": "Ақтөбе, Қазақстан", "sites": "Жұмыс істеп тұрған жобалар",
+    },
+    "sites": {
+        "qb": ["Question Bank", "Turan мектебіне арналған SAT және NUET сұрақтар банкі"],
+        "dorm": ["dorm.kz", "Студенттік үйлерді басқару жүйесі, WhatsApp негізіндегі ЖИ-агенті бар"],
+        "room": ["404-бөлме", "Студенттік үйдегі менің бөлмем. Плеері мен пасхалкалары бар алматылық экран сақтағыш"],
+        "tezjol": ["Tezjol", "Веб-бағдарламалаудан 1-семестр жобасы. Әр файлдың әр жолы оқылды!"],
+    },
+    "work": [
+        {
+            "id": "technopark", "name": "Aqbobek Technopark", "when": "2025 қыркүйек – қазір",
+            "role": "Технологиялық зертхананың негізін қалаушы, инженер-оқытушы",
+            "points": [
+                "$20\u00a0мыңдық бюджетті логистиканың есебінен тиімді жұмсап, $55\u00a0мыңдық жабдық (CNC, 3D-фермалар) сатып алдым, сөйтіп $35\u00a0мың үнемдедім. Зертхананың ішкі жоспарын CAD-та жобалап, 4 инженерлік аймақты іске қостым.",
+                "Зертхананың күнделікті жұмысын (аптасына 30 сағат) және электроника бойынша өз бағдарламамды жүргіземін: апта сайын 150+ оқушыға арналған R&D-спринттер. Мектеп деңгейінен республикалық деңгейге дейінгі іс-шараларды ұйымдастырдым.",
+            ],
+            "tech": "", "link": ["Инфрақұрылым туралы есеп", LINKS["report"]],
+        },
+        {
+            "id": "aqypos", "name": "AqyPOS", "when": "2025 қазан – 2026 тамыз",
+            "role": "Негізін қалаушы, фулстек-әзірлеуші",
+            "points": [
+                "nFactorial Incubator 2026 финалисі. Өнімге ақы төлейтін кофеханалардан 2 айда $700 түсім түсті.",
+                "Мультитенантты кассаны өндірістік ортаға шығардым: орташа өлшенген өзіндік құны бар FIFO қоймасы, екіжақты бухгалтерлік жазба (230 тест), даяшы және ас үй режимдері.",
+                "Құжатталмаған протоколды талдап шығып, iiko Cloud API мен PAX A930RTX терминалдарын қостым.",
+            ],
+            "tech": "FastAPI, PostgreSQL, Redis, Next.js, Docker, iiko Cloud API, PAX SDK", "link": ["Питчті көру", LINKS["pitch"]],
+        },
+        {
+            "id": "disastervision", "name": "DisasterVision", "when": "2024 мамыр – 2025 мамыр",
+            "role": "Веб-әзірлеуші, дата-сайентист, инженер-электроншы",
+            "points": [
+                "Бірнеше ML-модельден тұратын жүйе құрдым (дәлдігі 91–92%, TensorFlow/Keras): GRU уақыттық қатарлар бойынша су тасқынын болжайды, конволюциялық автоэнкодерлер спутник суреттерінен орман өртін табады, GAN судың жайылуын модельдейді.",
+                "Гидрологиялық деректерге арналған, қуатты қоршаған ортадан жинайтын IoT-тораптар жасадым. Жобаны Қазгидромет мақұлдады, Ионосфера институтымен бірге ол апаттарды болжаудың ұлттық жүйесіне енгізілді.",
+            ],
+            "tech": "Python (TensorFlow, Keras, GAN), Google Earth Engine, React Native, C/C++ (IoT)", "link": ["Таныстырылым", LINKS["disaster"]],
+        },
+        {
+            "id": "aqylab", "name": "AqyLab", "when": "2023 қазан – 2026 наурыз",
+            "role": "CEO, ЖИ-инженер, инженер-электроншы, фулстек-әзірлеуші",
+            "points": [
+                "Зертханалық IoT-станция құрастырдым: ESP32-S3 негізіндегі өз платам, 18 датчик, 3D-принтерде басылған корпустар. Бета-тест 7 мектепте өтті. Жобаның негізін қалаушы ретінде Terricon Valley-ден жылдам прототиптер жасауға $1\u00a0000 грант алдым.",
+            ],
+            "tech": "ESP32-S3 (C/C++), EasyEDA және JLCPCB платалары, 3D-модельдеу және басып шығару, IoT", "link": ["Таныстырылым", LINKS["aqylab"]],
+        },
+    ],
+    "lead_title": "Көшбасшылық",
+    "leadership": [
+        {"name": ".project", "role": "Техноинкубатордың негізін қалаушы",
+         "text": "200+ оқушыға тәлімгер болдым, 100+ жоба идеясын тексердім, 30+ команда республикалық марапат алды. Samsung Solve for Tomorrow 2026 байқауында 1-орын ($8\u00a0000)."},
+        {"name": "HackNIS? және AIS", "role": "Бас ұйымдастырушы",
+         "text": "Өңірлік «HackNIS?» хакатоны және республикалық AIS хакатоны, жалпы жүлде қоры $4\u00a0000."},
+    ],
+    "awards": [
+        ["2026 наурыз", "Күміс", "INFOMATRIX ASIA, халықаралық", "AqyLab"],
+        ["2025 сәуір", "1-орын", "Kazrockets, спутник жобалау турнирі", ""],
+        ["2025 наурыз", "Алтын", "INFOMATRIX ASIA, халықаралық", "DisasterVision"],
+        ["2025 ақпан", "1-орын", "Ғылыми жобалардың республикалық олимпиадасы, Қазақстан", "DisasterVision"],
+        ["2024 қараша", "1-орын", "NURIS Hardware Challenge 4.0", "DisasterVision"],
+        ["2024 сәуір", "2-орын", "Kazrockets, спутник жобалау турнирі", ""],
+        ["2024 наурыз", "1-орын", "NURIS Hardware Challenge 3.0", "AqyLab"],
+    ],
+    "education": [
+        {"name": "Satbayev University × City University of Hong Kong", "text": "Computer Science бакалавриаты (2+2), Алматы → Гонконг", "when": "2026 қыркүйек – 2030 маусым"},
+        {"name": "Физика-математика бағытындағы Назарбаев Зияткерлік мектебі", "text": "Ақтөбе, Қазақстан. SAT Math 800", "when": "2026 жылғы маусымда бітірдім"},
+    ],
+    "skills": [
+        ["Код және ЖИ", "Python (TensorFlow, Keras, GAN), Arduino және ESP32 (C/C++), деректерді талдау, компьютерлік көру, машиналық оқыту"],
+        ["Веб және қосымшалар", "React Native, HTML/CSS, JavaScript, Django, Telegram Mini Apps және боттар, Android Studio (Java)"],
+        ["Электроника және IoT", "Схемотехника, плата прототиптері, 3D-басып шығару, 3D-модельдеу"],
+        ["Адамдар", "Жобаларды басқару, көпшілік алдында сөйлеу, грантқа өтінім жазу, команданы басқару"],
+    ],
+    "languages": ["Тілдер", "орыс (ана тілі), қазақ (еркін), ағылшын (жоғары деңгей)"],
+}
+
+PORTFOLIO = {"en": EN, "ru": RU, "kk": KK}
 
 # Страницы, которые видит получатель короткой ссылки.
 PUBLIC = {
@@ -176,7 +278,7 @@ PUBLIC = {
         "gone_title": "Nothing here", "gone": "This address is empty. The link may have expired or been opened already.",
         "slow_title": "Too many attempts", "slow": "Wait about fifteen minutes and try again.",
         "broken_title": "Something broke", "broken": "Try again in a minute.",
-        "skip": "Skip to content", "home": "Go to", "copy_text": "Copy text", "copied": "Copied", "raw": "Open as plain text", "select": "Text selected, copy it",
+        "skip": "Skip to content", "home": "Go to {host}", "copy_text": "Copy text", "copied": "Copied", "raw": "Open as plain text", "select": "Text selected, copy it",
         "ask_title": "Password needed", "ask": "The sender protected this link.", "password": "Password", "open": "Open",
         "wrong": "Wrong password.",
         "once_title": "Opens only once", "once": "After you press the button the content is erased from the server for good.", "show": "Show it",
@@ -187,11 +289,22 @@ PUBLIC = {
         "gone_title": "Здесь пусто", "gone": "По этому адресу ничего нет. Возможно, срок ссылки вышел или её уже открыли.",
         "slow_title": "Слишком много попыток", "slow": "Подожди минут пятнадцать и попробуй снова.",
         "broken_title": "Что-то сломалось", "broken": "Попробуй ещё раз через минуту.",
-        "skip": "К содержанию", "home": "На", "copy_text": "Скопировать текст", "copied": "Скопировано", "raw": "Открыть без оформления", "select": "Текст выделен, скопируй его",
+        "skip": "К содержанию", "home": "На {host}", "copy_text": "Скопировать текст", "copied": "Скопировано", "raw": "Открыть без оформления", "select": "Текст выделен, скопируй его",
         "ask_title": "Нужен пароль", "ask": "Отправитель закрыл эту ссылку паролем.", "password": "Пароль", "open": "Открыть",
         "wrong": "Пароль не подошёл.",
         "once_title": "Откроется один раз", "once": "После нажатия содержимое навсегда сотрётся с сервера.", "show": "Показать",
         "once_note": "Это была одноразовая ссылка. Текст уже стёрт с сервера: если он нужен, скопируй сейчас.",
         "leave_title": "Ссылка ведёт на", "leave": "Перейти", "wrap": "Переносить строки",
+    },
+    "kk": {
+        "gone_title": "Мұнда ештеңе жоқ", "gone": "Бұл мекенжай бос. Сілтеменің мерзімі өткен не оны біреу ашып қойған болуы мүмкін.",
+        "slow_title": "Әрекет тым көп болды", "slow": "Он бес минуттай күтіп, қайталап көріңіз.",
+        "broken_title": "Бірдеңе бұзылды", "broken": "Бір минуттан кейін қайталап көріңіз.",
+        "skip": "Мазмұнға өту", "home": "{host} сайтына өту", "copy_text": "Мәтінді көшіру", "copied": "Көшірілді", "raw": "Безендірусіз ашу", "select": "Мәтін белгіленді, көшіріп алыңыз",
+        "ask_title": "Құпиясөз керек", "ask": "Жіберуші бұл сілтемені құпиясөзбен жапқан.", "password": "Құпиясөз", "open": "Ашу",
+        "wrong": "Құпиясөз дұрыс емес.",
+        "once_title": "Бір рет қана ашылады", "once": "Батырманы басқаннан кейін мазмұны серверден біржола өшіріледі.", "show": "Көрсету",
+        "once_note": "Бұл бір реттік сілтеме еді. Мәтін серверден өшіріліп қойды: керек болса, қазір көшіріп алыңыз.",
+        "leave_title": "Сілтеме мына жерге апарады", "leave": "Өту", "wrap": "Жолдарды тасымалдау",
     },
 }

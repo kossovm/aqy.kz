@@ -1,41 +1,41 @@
 {% extends "base.html" %}
-{% block title %}QR-код{% endblock %}
+{% block title %}{{ _("QR-код") }}{% endblock %}
 {% block body %}
 <main id="main" class="wrap tool">
-  <h1 data-keep>QR-код</h1>
-  <p class="sub" data-keep>Рисуется в браузере: ни текст, ни картинка на сервер не уходят.</p>
+  <h1 data-keep>{{ _("QR-код") }}</h1>
+  <p class="sub" data-keep>{{ _("Рисуется в браузере: ни текст, ни картинка на сервер не уходят.") }}</p>
   <div class="two">
     <form class="panel stack" id="form" data-keep>
-      <fieldset><legend>Что внутри</legend><div class="picks">
-        <label><input type="radio" name="type" value="text" checked>Ссылка, текст</label>
+      <fieldset><legend>{{ _("Что внутри") }}</legend><div class="picks">
+        <label><input type="radio" name="type" value="text" checked>{{ _("Ссылка, текст") }}</label>
         <label><input type="radio" name="type" value="wifi">Wi-Fi</label></div></fieldset>
-      <div class="field" data-for="text"><label for="text">Ссылка или текст</label><textarea id="text" rows="2" spellcheck="false">{{ site }}</textarea></div>
+      <div class="field" data-for="text"><label for="text">{{ _("Ссылка или текст") }}</label><textarea id="text" rows="2" spellcheck="false">{{ site }}</textarea></div>
       <div class="stack" data-for="wifi" hidden>
-        <div class="field"><label for="ssid">Имя сети</label><input type="text" id="ssid" autocomplete="off"></div>
-        <div class="field"><label for="pass">Пароль сети</label><input type="text" id="pass" autocomplete="off"></div></div>
-      <fieldset><legend>Точки</legend><div class="picks">
-        <label><input type="radio" name="dots" value="circle" checked>Кружочки</label>
-        <label><input type="radio" name="dots" value="soft">Слитные</label>
-        <label><input type="radio" name="dots" value="square">Квадратики</label>
-        <label><input type="radio" name="dots" value="trace">Дорожки</label></div></fieldset>
-      <fieldset><legend>Уголки</legend><div class="picks">
-        <label><input type="radio" name="eyes" value="round" checked>Круглые</label>
-        <label><input type="radio" name="eyes" value="soft">Скруглённые</label>
-        <label><input type="radio" name="eyes" value="square">Квадратные</label></div></fieldset>
-      <fieldset><legend>Цвета</legend><div class="colors">
-        <label><input type="color" id="ink" value="#0d0b12"> Точки</label>
-        <label><input type="color" id="eye" value="#7a3df2"> Уголки</label>
-        <label><input type="color" id="paper" value="#ffffff"> Фон</label></div>
-        <label class="check"><input type="checkbox" id="clear"> Прозрачный фон</label></fieldset>
-      <fieldset><legend>Картинка в центре</legend>
-        <div class="row"><label class="btn quiet pickfile">Выбрать картинку<input type="file" id="logo" accept="image/*"></label><button type="button" class="link" id="nologo" hidden>Убрать</button></div>
-        <div class="field" id="logo-size-box" hidden><label for="logo-size">Размер картинки</label><input type="range" id="logo-size" min="12" max="30" value="22"></div>
-        <label class="check" id="plate-box" hidden><input type="checkbox" id="plate" checked> Подложка под картинкой</label></fieldset>
+        <div class="field"><label for="ssid">{{ _("Имя сети") }}</label><input type="text" id="ssid" autocomplete="off"></div>
+        <div class="field"><label for="pass">{{ _("Пароль сети") }}</label><input type="text" id="pass" autocomplete="off"></div></div>
+      <fieldset><legend>{{ _("Точки") }}</legend><div class="picks">
+        <label><input type="radio" name="dots" value="circle" checked>{{ _("Кружочки") }}</label>
+        <label><input type="radio" name="dots" value="soft">{{ _("Слитные") }}</label>
+        <label><input type="radio" name="dots" value="square">{{ _("Квадратики") }}</label>
+        <label><input type="radio" name="dots" value="trace">{{ _("Дорожки") }}</label></div></fieldset>
+      <fieldset><legend>{{ _("Уголки") }}</legend><div class="picks">
+        <label><input type="radio" name="eyes" value="round" checked>{{ _("Круглые") }}</label>
+        <label><input type="radio" name="eyes" value="soft">{{ _("Скруглённые") }}</label>
+        <label><input type="radio" name="eyes" value="square">{{ _("Квадратные") }}</label></div></fieldset>
+      <fieldset><legend>{{ _("Цвета") }}</legend><div class="colors">
+        <label><input type="color" id="ink" value="#0d0b12"> {{ _("Точки") }}</label>
+        <label><input type="color" id="eye" value="#7a3df2"> {{ _("Уголки") }}</label>
+        <label><input type="color" id="paper" value="#ffffff"> {{ _("Фон") }}</label></div>
+        <label class="check"><input type="checkbox" id="clear"> {{ _("Прозрачный фон") }}</label></fieldset>
+      <fieldset><legend>{{ _("Картинка в центре") }}</legend>
+        <div class="row"><label class="btn quiet pickfile">{{ _("Выбрать картинку") }}<input type="file" id="logo" accept="image/*"></label><button type="button" class="link" id="nologo" hidden>{{ _("Убрать") }}</button></div>
+        <div class="field" id="logo-size-box" hidden><label for="logo-size">{{ _("Размер картинки") }}</label><input type="range" id="logo-size" min="12" max="30" value="22"></div>
+        <label class="check" id="plate-box" hidden><input type="checkbox" id="plate" checked> {{ _("Подложка под картинкой") }}</label></fieldset>
     </form>
     <div class="stack stay" data-keep>
-      <div class="view"><canvas id="qr" width="1024" height="1024" role="img" aria-label="Готовый QR-код"></canvas></div>
+      <div class="view"><canvas id="qr" width="1024" height="1024" role="img" aria-label="{{ _("Готовый QR-код") }}"></canvas></div>
       <p class="verdict" id="verdict" aria-live="polite"></p>
-      <div class="row"><button class="btn" id="png">Скачать PNG</button><button class="btn quiet" id="svg">Скачать SVG</button><button class="btn quiet" id="copy">Скопировать</button></div>
+      <div class="row"><button class="btn" id="png">{{ _("Скачать PNG") }}</button><button class="btn quiet" id="svg">{{ _("Скачать SVG") }}</button><button class="btn quiet" id="copy">{{ _("Скопировать") }}</button></div>
     </div>
   </div>
 </main>

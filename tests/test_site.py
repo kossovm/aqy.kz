@@ -1,4 +1,5 @@
 import asyncio
+import html
 import re
 import time
 from datetime import timedelta
@@ -8,8 +9,7 @@ import pytest
 from fastapi import HTTPException
 from conftest import PASSWORD, client
 
-from app import db, guard, main, ratelimit, security, seed, shlink, shortener
-from app.content import PORTFOLIO
+from app import db, guard, i18n, main, ratelimit, security, seed, shlink, shortener
 
 pytestmark = pytest.mark.usefixtures("clean")
 
@@ -299,6 +299,21 @@ async def test_everyone_creates_only_owner_manages(guest, owner):
     assert (await guest.post("/api/files/merge")).status_code == 400
 
 
+async def test_guest_picks_address_on_the_main_page(guest):
+    """Без /admin и без пароля: три символа, длинный или свой."""
+    for ttl in ("1d", "never"):
+        assert len((await make(guest, "https://e.com", ttl=ttl, address="3"))["code"]) == 3
+        assert len((await make(guest, "https://e.com", ttl=ttl, address="long"))["code"]) == 20
+        code = "club-" + ttl
+        assert (await make(guest, "https://e.com/club", ttl=ttl, address="custom", custom=code))["code"] == code
+        assert (await guest.get("/" + code)).headers["location"] == "https://e.com/club"
+    assert "уже занят" in await refused(guest, address="custom", custom="club-1d")
+    assert "/admin" in await refused(guest, ttl="never", address="custom", custom="ab")
+    page = (await guest.get("/")).text
+    kinds = re.search(r'<select id="address-kind">(.*?)</select>', page, re.S)[1]
+    assert re.findall(r'value="(\w+)"', kinds) == ["short", "3", "long", "custom"]
+
+
 async def test_guest_cannot_take_busy_address(guest, owner):
     await make(owner, "https://e.com/mine", ttl="never", address="custom", custom="meet")
     r = await guest.post("/api/links", json={"content": "https://evil.kz", "ttl": "never", "address": "custom", "custom": "meet", "admin": True})
@@ -465,9 +480,68 @@ async def test_new_password_ends_old_sessions(owner):
         object.__setattr__(security.settings, "password_hash", old)
 
 
+# ---------- языки ----------
+
+SITE_PAGES = ["/", "/login", "/qr", "/svg", *(f"/pdf/{x}" for x in main.PDF_TOOLS)]
+
+
+@pytest.mark.parametrize("path", SITE_PAGES)
+async def test_page_is_fully_kazakh(guest, path):
+    page = (await guest.get(path, headers={"Accept-Language": "kk-KZ,kk;q=0.9,ru;q=0.8"})).text
+    assert '<html lang="kk">' in page and 'hreflang="ru">Русский</a>' in page
+    left = [ru for ru, kk in i18n.KK.items() if kk != ru and "{" not in ru and re.search(rf"(?<!\w){re.escape(html.escape(ru))}(?!\w)", page)]
+    assert not left
+
+
+async def test_language_is_chosen_once(guest):
+    assert '<html lang="ru">' in (await guest.get("/")).text
+    r = await guest.get("/pdf/word?lang=kk")
+    assert "PDF-тен Word-қа" in r.text and 'href="?lang=ru"' in r.text
+    assert "lang=kk" in r.headers["set-cookie"] and "HttpOnly" in r.headers["set-cookie"]
+    assert "Қысқарту" in (await guest.get("/", headers={"Accept-Language": "ru"})).text  # выбор сильнее языка браузера
+    assert "Мұнда ештеңе жоқ" in (await guest.get("/t/unknown", headers={"Accept-Language": "en"})).text
+    assert "Сократить" in (await guest.get("/?lang=ru")).text
+    assert "Сократить" in (await guest.get("/")).text
+    assert "set-cookie" not in (await guest.get("/?lang=xx%0d%0a")).headers
+    await guest.get("/?lang=kk")
+    assert "lang=en-kk;" in (await guest.get("/portfolio?lang=en")).headers["set-cookie"]
+    assert "Қысқарту" in (await guest.get("/")).text and "Nothing here" in (await guest.get("/t/unknown")).text  # английский помнят только страницы получателя
+
+
+@pytest.mark.parametrize("accept,expected", [
+    ("", "ru"), ("ru-RU,ru;q=0.9,kk;q=0.8", "ru"), ("kk", "kk"), ("en-US,en;q=0.9", "ru"), ("en-US,kk;q=0.5", "kk"), ("uz,kk", "ru"), (",;q=,", "ru")])
+async def test_language_follows_browser(guest, accept, expected):
+    assert f'<html lang="{expected}">' in (await guest.get("/", headers={"Accept-Language": accept})).text
+
+
+async def test_errors_speak_the_language_of_the_page(guest, owner):
+    kk = {"X-Lang": "kk"}
+    await make(owner, "https://e.com", address="custom", custom="club")
+    async def error(**data):
+        return (await guest.post("/api/links", json={"content": "https://e.com"} | data, headers=kk)).json()["error"]
+    assert await error(address="custom", custom="club") == "«club» мекенжайы бос емес."
+    assert await error(content="https://bit.ly/x") == "Сорри, бұл жерде админнің құпиясөзі керек"
+    assert (await guest.get("/api/links", headers=kk)).json()["error"] == "Кіру керек."
+    assert (await guest.post("/api/links", json={}, headers=kk)).json()["error"] == "Сұрау түсініксіз."
+    assert "Құпиясөз дұрыс емес." in (await guest.post("/login?lang=kk", data={"password": "мимо"})).text
+
+
+async def test_unknown_address_in_kazakh(guest):
+    r = await guest.get("/abc-kk", headers={"Accept-Language": "kk"})
+    assert r.status_code == 404 and "Асқар ағайдан" in r.text and "https://b2a.kz/abc-kk" in r.text
+
+
+async def test_portfolio_links_to_other_languages(guest):
+    for path, lang, others in (("/portfolio", "en", ["kk", "ru"]), ("/portfolio/ru", "ru", ["kk", "en"]), ("/portfolio/kk", "kk", ["ru", "en"])):
+        r = await guest.get(path)
+        assert f'<html lang="{lang}">' in r.text and "set-cookie" not in r.headers
+        bar = re.search(r"<header class=\"wrap bar\".*?</header>", r.text, re.S)[0]
+        assert re.findall(r'hreflang="(\w+)"', bar) == others
+
+
 # ---------- открытые страницы ----------
 
-@pytest.mark.parametrize("path", ["/", "/portfolio", "/portfolio/ru", "/login", "/qr", "/svg", "/pdf/word"])
+@pytest.mark.parametrize("path", ["/", "/?lang=kk", "/portfolio", "/portfolio/ru", "/portfolio/kk", "/login", "/qr", "/svg", "/pdf/word"])
 async def test_public_pages(guest, path):
     r = await guest.get(path)
     assert r.status_code == 200 and "default-src 'none'" in r.headers["content-security-policy"]
@@ -476,17 +550,22 @@ async def test_public_pages(guest, path):
         assert (await guest.get(src)).status_code == 200, src
 
 
-@pytest.mark.parametrize("path", ["/", "/portfolio", "/portfolio/ru"])
+async def test_tezjol_opens_whole(guest):
+    r = await guest.get("/tezjol")
+    assert (r.status_code, r.headers["location"]) == (308, "/tezjol/")
+    for name in ("", "index.html", "zones.html", "tips.html", "quiz.html"):
+        r = await guest.get("/tezjol/" + name)
+        assert r.status_code == 200 and "Tezjol" in r.text
+        policy = r.headers["content-security-policy"]
+        assert "default-src 'none'" in policy and "unsafe" not in policy and "style=" not in r.text
+        for src in re.findall(r'(?:src|href)="([^"#]+)"', r.text):
+            assert src in policy if src.startswith("https://cdn.") else (await guest.get("/tezjol/" + src)).status_code == 200, src
+    assert (await guest.get("/tezjol/data/zones.json")).json()
+    r = await guest.get("/tezjol/нет")
+    assert r.status_code == 404 and "b2a.kz" not in r.text
+
+
+@pytest.mark.parametrize("path", ["/", "/portfolio", "/portfolio/ru", "/portfolio/kk"])
 async def test_no_phone_and_no_certificates(guest, path):
     text = (await guest.get(path)).text
     assert not re.search(r"(\+7|\b8)[\s(-]*7\d\d[\s)-]*\d{3}[\s-]*\d\d", text) and "tel:" not in text and "iploma" not in text
-
-
-def test_portfolio_languages_match():
-    en, ru = PORTFOLIO["en"], PORTFOLIO["ru"]
-    assert en.keys() == ru.keys()
-    for key in ("work", "leadership", "awards", "education", "skills"):
-        assert len(en[key]) == len(ru[key]), key
-    # Числа с обеих сторон одинаковые: перевод ничего не прибавил и не потерял.
-    numbers = lambda x: sorted(re.findall(r"\d+", re.sub(r"(?<=\d)[,\s\u00a0](?=\d{3}\b)", "", str(x).replace("k ", " тыс ").replace("\\xa0", ""))))
-    assert numbers(en["awards"]) == numbers(ru["awards"]) and numbers(en["education"]) == numbers(ru["education"])

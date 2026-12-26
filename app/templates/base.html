@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ lang or 'ru' }}">
+<html lang="{{ lang }}">
 <head>
 {% include "_head.html" %}
 <title>{% block title %}{{ host }}{% endblock %}</title>
@@ -8,13 +8,13 @@
 </head>
 <body>
 <div class="board" aria-hidden="true"></div>
-<a class="skip" href="#main">{% block skip %}К содержанию{% endblock %}</a>
+<a class="skip" href="#main">{% block skip %}{{ _("К содержанию") }}{% endblock %}</a>
 {% block bar %}{% include "_bar.html" %}{% endblock %}
 {% block body %}{% endblock %}
 <footer class="wrap foot" data-keep>
   <span>{{ handle }}</span>
   {% for name, url in social %}<a href="{{ url }}" rel="me noopener">{{ name }}</a>
-  {% endfor %}{% if source %}<a href="{{ source }}" rel="noopener">{{ "Source code" if lang == "en" else "Исходный код" }}</a>{% endif %}
+  {% endfor %}{% if source %}<a href="{{ source }}" rel="noopener">{{ "Source code" if lang == "en" else _("Исходный код") }}</a>{% endif %}
 </footer>
 <div class="toast" role="status" aria-live="polite"></div>
 <script type="module" src="{{ asset('js/board.js') }}"></script>

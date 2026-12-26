@@ -2,20 +2,23 @@
 
 Личный сайт, который может поднять у себя любой: короткие ссылки, передача текста, QR-коды, PNG в SVG, 14 инструментов для PDF и портфолио с терминалом. Работает на https://aqy.kz, регистрация не нужна.
 
-*A self-hosted link shortener, pastebin, QR and PDF toolbox with a PCB that routes itself around the page. The interface and docs are in Russian.*
+*A self-hosted link shortener, pastebin, QR and PDF toolbox with a PCB that routes itself around the page. The interface is in Russian and Kazakh, the docs are in Russian.*
 
 ![aqy.kz](app/static/img/og.png)
 
 - **Файлы никуда не уходят.** PDF, Word и картинки обрабатываются на своём сервере, в контейнере без интернета, и сразу стираются.
 - **Фон это настоящая разводка.** Дорожки платы прокладываются алгоритмом A* под каждую страницу и обходят текст.
 - **Терминал** в портфолио, со своими пасхалками. Команда `/admin` делает ссылку с любым адресом.
+- **Русский и казахский.** Язык берётся из браузера, меняется ссылкой в шапке. Портфолио ещё и на английском.
 - **Мало ресурсов.** Около 200 МБ памяти в покое, потолок 1,9 ГБ.
 
 | Адрес | Что там | Кому открыто |
 |---|---|---|
 | `/` | сокращатель и список инструментов | всем |
 | `/qr`, `/svg`, `/pdf/…` | инструменты | всем |
-| `/portfolio`, `/portfolio/ru` | портфолио и терминал | всем |
+| `/portfolio`, `/portfolio/ru`, `/portfolio/kk` | портфолио и терминал | всем |
+| `/?lang=kk`, `/?lang=ru` | сменить язык, работает на любой странице | всем |
+| `/tezjol` | учебный проект автора, лежит в `app/tezjol` | всем |
 | `/xx` | короткая ссылка или текст, `/xx+` показывает, куда ведёт | всем |
 | `/admin` | список всех ссылок: изменить, удалить | по паролю |
 
@@ -48,9 +51,10 @@ Caddy ── app (FastAPI, 256 МБ) ──┬── db (Postgres 17, 256 МБ; 
 
 | | По умолчанию | Можно |
 |---|---|---|
-| Временная | 2 символа, сутки | от 10 минут до месяца, свой или длинный адрес |
+| Временная | 2 символа, сутки | от 10 минут до месяца; 3 символа, свой или длинный адрес |
 | Постоянная | 3 символа | свой или длинный адрес; 1–2 символа только командой `/admin` в терминале |
 
+- Свой адрес пишет любой прямо на главной: латинские буквы, цифры и дефис.
 - Случайные адреса собираются из 31 знака без похожих букв: 961 адрес из двух символов, 29 791 из трёх. Регистр не важен.
 - Умерший адрес ещё сутки отвечает «здесь пусто» и только потом выдаётся снова. Сам ты можешь занять его сразу.
 - **Незнакомый адрес** показывает сообщение на секунду и уходит на другой сокращатель с тем же хвостом. Настраивается в `.env`: `FALLBACK_URL`, `FALLBACK_SECONDS`. Пусто: никуда не уходит.
@@ -69,7 +73,11 @@ Caddy ── app (FastAPI, 256 МБ) ──┬── db (Postgres 17, 256 МБ; 
 
 ## Правка портфолио
 
-Все тексты в `app/content.py`, на двух языках. После правки: `docker compose up -d --build aqysite`.
+Все тексты в `app/content.py`, на трёх языках. Ряд карточек с живыми проектами: `SITES` там же, картинки в `app/static/img/works/`. После правки: `docker compose up -d --build aqysite`.
+
+## Перевод
+
+Русская фраза в коде служит ключом, казахская лежит в словаре: `app/i18n.py` для страниц и ответов сервера, `app/static/js/kk.js` для скриптов, `worker/kk.py` для обработчика файлов. Поменял фразу, поменяй и ключ: `tests/test_i18n.py` найдёт непереведённое и лишнее. Базы ему не нужны.
 
 ## Тесты
 
@@ -81,7 +89,7 @@ sleep 5 && docker exec aqytest-db createdb -U aqy shlink
 docker run -d --name aqytest-shlink --network aqytest -p 127.0.0.1:8085:8080 -e DEFAULT_DOMAIN=aqy.kz -e IS_HTTPS_ENABLED=true -e DB_DRIVER=postgres \
   -e DB_HOST=aqytest-db -e DB_NAME=shlink -e DB_USER=aqy -e DB_PASSWORD=dev -e INITIAL_API_KEY=testkey -e SHORT_URL_MODE=loose -e REDIRECT_STATUS_CODE=307 shlinkio/shlink:5.2.1
 until curl -sf http://127.0.0.1:8085/rest/health >/dev/null; do sleep 2; done
-.venv/bin/pytest tests/test_site.py
+.venv/bin/pytest tests/test_site.py tests/test_i18n.py
 sudo env WORKER_SOCKET=/путь/к/worker.sock .venv/bin/pytest tests/test_files.py
 ```
 

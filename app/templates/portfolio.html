@@ -3,16 +3,16 @@
 {% block meta %}
 <meta name="description" content="{{ p.lead }}">
 <link rel="canonical" href="{{ site }}{{ p.ui.here }}">
-<link rel="alternate" hreflang="en" href="{{ site }}/portfolio"><link rel="alternate" hreflang="ru" href="{{ site }}/portfolio/ru"><link rel="alternate" hreflang="x-default" href="{{ site }}/portfolio">
+<link rel="alternate" hreflang="en" href="{{ site }}/portfolio"><link rel="alternate" hreflang="ru" href="{{ site }}/portfolio/ru"><link rel="alternate" hreflang="kk" href="{{ site }}/portfolio/kk"><link rel="alternate" hreflang="x-default" href="{{ site }}/portfolio">
 <meta property="og:type" content="profile"><meta property="og:title" content="{{ p.title }}"><meta property="og:description" content="{{ p.lead }}">
 <meta property="og:url" content="{{ site }}{{ p.ui.here }}"><meta property="og:image" content="{{ site }}{{ asset('img/og.png') }}"><meta name="twitter:card" content="summary_large_image">
 {% endblock %}
 {% block skip %}{{ p.ui.skip }}{% endblock %}
 {% block bar %}
 <header class="wrap bar" data-keep>
-  <a class="brand" href="/" aria-label="{{ host }}">{{ host }}{% include "_slash.html" %}</a>
-  <a href="{{ p.ui.other_href }}" hreflang="{{ p.ui.other_code }}" lang="{{ p.ui.other_code }}">{{ p.ui.other_lang }}</a>
-  <button type="button" id="open-terminal" hidden>{{ p.ui.terminal }}</button>
+  <a class="brand" href="/{{ '?lang=kk' if lang == 'kk' }}" aria-label="{{ host }}">{{ host }}{% include "_slash.html" %}</a>
+  {% for code, name, path in versions if code != lang %}<a href="{{ path }}" hreflang="{{ code }}" lang="{{ code }}">{{ name }}</a>
+  {% endfor %}<button type="button" id="open-terminal" hidden>{{ p.ui.terminal }}</button>
   <button type="button" data-theme-switch>{{ p.ui.board }}</button>
 </header>
 {% endblock %}
@@ -23,6 +23,11 @@
     <p class="lead" data-keep>{{ p.lead }}</p>
     <p class="contacts" data-keep><a href="mailto:{{ links.email }}">{{ links.email }}</a> <a href="{{ links.linkedin }}" rel="me noopener">LinkedIn</a> <span>{{ p.ui.place }}</span></p>
   </header>
+  <nav class="sites" aria-label="{{ p.ui.sites }}">
+    {% for id, (url, picture) in sites.items() %}
+    <a href="{{ url }}" rel="noopener" data-keep><img src="{{ asset('img/works/' ~ picture) }}" alt="" width="640" height="400"><b>{{ p.sites[id][0] }}</b><i>{{ url.removeprefix("https://") }}</i><span>{{ p.sites[id][1] }}</span></a>
+    {% endfor %}
+  </nav>
   <section><h2 data-keep>{{ p.ui.work }}</h2>
     {% for w in p.work %}
     <article data-keep id="{{ w.id }}">

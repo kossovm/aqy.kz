@@ -212,3 +212,19 @@ def test_cancelled_upload_leaves_the_queue_and_too_many_files_is_explained():
         c.post("/run/merge", data={"params": "{}"}, files=[("files", A), ("files", B)])
     heavy.join()
     assert texts(run("merge", [A, B]).content)[-1] == "four"
+
+
+def test_answers_in_kazakh():
+    """Язык приходит в адресе запроса: от него зависят ошибки, пометки и имена файлов."""
+    def ask(op, files, **params):
+        with httpx.Client(transport=httpx.HTTPTransport(uds=SOCKET), base_url="http://worker", timeout=120) as c:
+            return c.post(f"/run/{op}", params={"lang": "kk"}, data={"params": json.dumps(params)}, files=[("files", f) for f in files])
+    r = ask("split", [A], mode="ranges", ranges="1, 2-3")
+    assert urllib.parse.unquote(r.headers["x-notes"]) == "Шыққан файл саны: 2"
+    assert "a - бөліктері.zip" in urllib.parse.unquote(r.headers["content-disposition"])
+    assert sorted(zipfile.ZipFile(io.BytesIO(r.content)).namelist()) == ["a - 1-бет.pdf", "a - 2-3-бет.pdf"]
+    assert ask("split", [A], mode="ranges", ranges="9").json()["error"] == "«9» аралығы жарамайды: файлдағы бет саны: 3."
+    assert ask("merge", [A]).json()["error"] == "Біріктіру үшін кемінде екі файл керек."
+    assert ask("merge", []).json()["error"] == "Файл жоқ."
+    assert ask("nope", [A]).json()["error"] == "Мұндай операция жоқ."
+    assert ask("merge", [("{x}.pdf", b"text"), A]).json()["error"] == "«{x}.pdf» PDF-ке ұқсамайды."

@@ -1,32 +1,32 @@
 {% extends "base.html" %}
-{% block title %}PNG в SVG{% endblock %}
+{% block title %}{{ _("PNG в SVG") }}{% endblock %}
 {% block body %}
 <main id="main" class="wrap tool">
-  <h1 data-keep>PNG в SVG</h1>
-  <p class="sub" data-keep>Лучше всего выходят логотипы, иконки и рисунки. Подойдут PNG, JPG и WebP.</p>
+  <h1 data-keep>{{ _("PNG в SVG") }}</h1>
+  <p class="sub" data-keep>{{ _("Лучше всего выходят логотипы, иконки и рисунки. Подойдут PNG, JPG и WebP.") }}</p>
   <div class="two">
     <div class="stack" data-keep>
-      <label class="drop" id="drop"><input type="file" id="file" accept="image/*"><span><b>Выбери картинку</b><br>перетащи сюда или вставь из буфера</span></label>
+      <label class="drop" id="drop"><input type="file" id="file" accept="image/*"><span><b>{{ _("Выбери картинку") }}</b><br>{{ _("перетащи сюда или вставь из буфера") }}</span></label>
       <form class="panel stack" id="form">
-        <fieldset><legend>Что на картинке</legend><div class="picks">
-          <label><input type="radio" name="kind" value="logo" checked>Логотип, иконка</label>
-          <label><input type="radio" name="kind" value="bw">Чёрное на белом</label>
-          <label><input type="radio" name="kind" value="photo">Рисунок, фото</label></div></fieldset>
-        <div class="field" data-for="logo"><label for="colors">Цветов: <output id="colors-out">6</output></label><input type="range" id="colors" min="2" max="24" value="6"></div>
-        <div class="field" data-for="bw" hidden><label for="threshold">Порог чёрного: <output id="threshold-out">сам</output></label><input type="range" id="threshold" min="20" max="240" value="128"></div>
-        <fieldset><legend>Мелкие детали</legend><div class="picks">
-          <label><input type="radio" name="detail" value="1">Убрать</label>
-          <label><input type="radio" name="detail" value="2" checked>Обычно</label>
-          <label><input type="radio" name="detail" value="3">Сохранить</label></div></fieldset>
+        <fieldset><legend>{{ _("Что на картинке") }}</legend><div class="picks">
+          <label><input type="radio" name="kind" value="logo" checked>{{ _("Логотип, иконка") }}</label>
+          <label><input type="radio" name="kind" value="bw">{{ _("Чёрное на белом") }}</label>
+          <label><input type="radio" name="kind" value="photo">{{ _("Рисунок, фото") }}</label></div></fieldset>
+        <div class="field" data-for="logo"><label for="colors">{{ _("Цветов:") }} <output id="colors-out">6</output></label><input type="range" id="colors" min="2" max="24" value="6"></div>
+        <div class="field" data-for="bw" hidden><label for="threshold">{{ _("Порог чёрного:") }} <output id="threshold-out">{{ _("сам") }}</output></label><input type="range" id="threshold" min="20" max="240" value="128"></div>
+        <fieldset><legend>{{ _("Мелкие детали") }}</legend><div class="picks">
+          <label><input type="radio" name="detail" value="1">{{ _("Убрать") }}</label>
+          <label><input type="radio" name="detail" value="2" checked>{{ _("Обычно") }}</label>
+          <label><input type="radio" name="detail" value="3">{{ _("Сохранить") }}</label></div></fieldset>
       </form>
     </div>
     <div class="stack stay" id="result" data-keep hidden>
       <div class="compare">
-        <figure><figcaption>Было</figcaption><div class="see"><img id="before" alt="Исходная картинка"></div></figure>
-        <figure><figcaption>Стало</figcaption><div class="see" id="after-box"><img id="after" alt="Картинка в SVG"></div></figure></div>
+        <figure><figcaption>{{ _("Было") }}</figcaption><div class="see"><img id="before" alt="{{ _("Исходная картинка") }}"></div></figure>
+        <figure><figcaption>{{ _("Стало") }}</figcaption><div class="see" id="after-box"><img id="after" alt="{{ _("Картинка в SVG") }}"></div></figure></div>
       <p id="note" class="hint" aria-live="polite"></p>
       <p class="error" id="error" role="alert" hidden></p>
-      <div class="row"><a class="btn" id="save">Скачать SVG</a><button class="btn quiet" id="copy">Скопировать код</button></div>
+      <div class="row"><a class="btn" id="save">{{ _("Скачать SVG") }}</a><button class="btn quiet" id="copy">{{ _("Скопировать код") }}</button></div>
     </div>
   </div>
 </main>

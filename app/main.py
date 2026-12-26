@@ -1,11 +1,12 @@
 import asyncio
 import contextlib
+import functools
 import hashlib
 import json
 import logging
 import re
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlencode
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -16,10 +17,11 @@ from pydantic import BaseModel, Field
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import guard, ratelimit, security, seed, shlink, shortener
+from . import guard, i18n, ratelimit, security, seed, shlink, shortener
 from .config import settings
-from .content import HANDLE, LINKS, PORTFOLIO, PUBLIC, SOCIAL
+from .content import HANDLE, LINKS, PORTFOLIO, PUBLIC, SITES, SOCIAL
 from .db import migrate, pool
+from .i18n import tr
 from .tools import PDF_ORDER, PDF_TOOLS
 from .worker_client import Download, client, forward
 
@@ -72,6 +74,17 @@ class Assets(StaticFiles):
         return r
 
 
+class Tezjol(StaticFiles):
+    """Учебный проект автора, файлы как в его репозитории, только к Bootstrap дописаны контрольные суммы. Одной странице нужен Bootstrap с CDN: политика пускает ровно два его файла."""
+    BOOTSTRAP = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist"
+    POLICY = (f"default-src 'none'; script-src 'self' {BOOTSTRAP}/js/bootstrap.bundle.min.js; style-src 'self' {BOOTSTRAP}/css/bootstrap.min.css; "
+              "img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+
+    def file_response(self, *args, **kw):
+        r = super().file_response(*args, **kw)
+        r.headers["Content-Security-Policy"] = self.POLICY
+        r.headers["Cache-Control"] = "no-cache"
+        return r
 
 
 def fingerprint() -> str:
@@ -86,6 +99,14 @@ def fingerprint() -> str:
 VERSION = fingerprint()
 app.mount(f"/static/{VERSION}", Assets(directory=BASE / "static"), name="static")
 templates = Jinja2Templates(directory=BASE / "templates")
+
+
+@app.api_route("/tezjol", methods=["GET", "HEAD"])
+async def tezjol():
+    return RedirectResponse("/tezjol/", 308)  # со слешем: внутри проекта все пути относительные
+
+
+app.mount("/tezjol", Tezjol(directory=BASE / "tezjol", html=True), name="tezjol")
 
 
 def asset(path: str) -> str:
@@ -121,23 +142,32 @@ class SecurityHeaders:
 app.add_middleware(SecurityHeaders)
 
 
-def lang_of(request: Request) -> str:
-    """Язык для страниц, которые открывает получатель ссылки."""
-    for part in request.headers.get("accept-language", "").lower().split(","):
-        code = part.split(";")[0].strip()[:2]
-        if code in ("ru", "kk", "be", "uk", "ky", "uz"):
-            return "ru"
-        if code == "en":
-            return "en"
-    return "en"
+SITE = ("ru", "kk")  # языки самого сайта. Страницы получателя и портфолио есть ещё и на английском
+NEAR = {"be": "ru", "uk": "ru", "ky": "ru", "uz": "ru"}
 
 
-def page(request: Request, template: str, status: int = 200, **context) -> HTMLResponse:
-    return templates.TemplateResponse(request, template, context, status_code=status)
+def lang_of(request: Request, known: tuple = SITE) -> str:
+    """Сначала то, что выбрал человек: ?lang=, язык открытой страницы, cookie. Потом языки браузера. Иначе первый из списка."""
+    browser = [x.split(";")[0].strip()[:2] for x in request.headers.get("accept-language", "").lower().split(",")]
+    for code in (request.query_params.get("lang"), request.headers.get("x-lang"), *request.cookies.get("lang", "").split("-"), *(NEAR.get(x, x) for x in browser)):
+        if code in known:
+            return code
+    return known[0]
+
+
+def page(request: Request, template: str, status: int = 200, lang: str = "", **context) -> HTMLResponse:
+    lang = lang or lang_of(request)
+    other = "ru" if lang == "kk" else "kk"
+    words = {"lang": lang, "_": functools.partial(tr, lang), "other": other, "switch": "?" + urlencode(dict(request.query_params) | {"lang": other})}
+    r = templates.TemplateResponse(request, template, words | context, status_code=status)
+    if (chosen := request.query_params.get("lang")) in PUBLIC:
+        # английского у самого сайта нет: рядом с ним помним язык сайта, например en-kk
+        r.set_cookie("lang", chosen if chosen in SITE else f"{chosen}-{lang_of(request)}", max_age=365 * 86400, path="/", httponly=True, secure=settings.secure_cookie, samesite="lax")
+    return r
 
 
 def public(request: Request, template: str, status: int = 200, **context) -> HTMLResponse:
-    lang = lang_of(request)
+    lang = lang_of(request, ("en", *SITE))
     r = page(request, template, status, lang=lang, t=PUBLIC[lang], **context)
     r.headers["X-Robots-Tag"] = "noindex, nofollow"
     r.headers["Referrer-Policy"] = "no-referrer"
@@ -150,13 +180,13 @@ def public(request: Request, template: str, status: int = 200, **context) -> HTM
 async def http_error(request: Request, exc: StarletteHTTPException):
     path = request.url.path
     if path.startswith("/api/"):
-        return JSONResponse({"error": str(exc.detail)}, status_code=exc.status_code)
+        return JSONResponse({"error": tr(lang_of(request), exc.detail)}, status_code=exc.status_code)
     if exc.status_code == 429:
         return public(request, "message.html", 429, key="slow")
     if exc.status_code != 404:
         return public(request, "message.html", exc.status_code, key="broken")
     # Адрес был нашим, но умер: так и говорим. Незнакомый отправляем поискать на соседний сокращатель.
-    if exc.detail == "gone" or not settings.fallback_url or path.startswith(("/static/", "/t/", "/pdf/", "/.")):
+    if exc.detail == "gone" or not settings.fallback_url or path.startswith(("/static/", "/t/", "/pdf/", "/tezjol/", "/.")):
         return public(request, "message.html", 404, key="gone")
     target = settings.fallback_url + "/" + quote(path.lstrip("/"), safe="/-_.~")
     return public(request, "unknown.html", 404, target=target, label=unquote(target.split("://", 1)[1]), seconds=settings.fallback_seconds)
@@ -166,19 +196,22 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 async def engine_down(request: Request, exc: shlink.Down):
     log.warning("shlink: %s", exc)
     if request.url.path.startswith("/api/"):
-        return JSONResponse({"error": "Движок ссылок сейчас не отвечает. Попробуй через минуту."}, status_code=503)
+        return JSONResponse({"error": tr(lang_of(request), "Движок ссылок сейчас не отвечает. Попробуй через минуту.")}, status_code=503)
     return public(request, "message.html", 503, key="broken")
 
 
 @app.exception_handler(RequestValidationError)
-async def bad_input(_request: Request, _exc):
-    return JSONResponse({"error": "Не понял запрос."}, status_code=422)
+async def bad_input(request: Request, _exc):
+    return JSONResponse({"error": tr(lang_of(request), "Не понял запрос.")}, status_code=422)
 
 
 # ---------- портфолио ----------
 
+VERSIONS = [("kk", "Қазақша", "/portfolio/kk?lang=kk"), ("ru", "Русский", "/portfolio/ru?lang=ru"), ("en", "English", "/portfolio?lang=en")]
+
+
 def portfolio(request: Request, lang: str) -> HTMLResponse:
-    return page(request, "portfolio.html", lang=lang, p=PORTFOLIO[lang], links=LINKS)
+    return page(request, "portfolio.html", lang=lang, p=PORTFOLIO[lang], links=LINKS, sites=SITES, versions=VERSIONS)
 
 
 @app.api_route("/portfolio", methods=["GET", "HEAD"])
@@ -189,6 +222,11 @@ async def portfolio_en(request: Request):
 @app.api_route("/portfolio/ru", methods=["GET", "HEAD"])
 async def portfolio_ru(request: Request):
     return portfolio(request, "ru")
+
+
+@app.api_route("/portfolio/kk", methods=["GET", "HEAD"])
+async def portfolio_kk(request: Request):
+    return portfolio(request, "kk")
 
 
 @app.get("/cv")
@@ -205,12 +243,12 @@ async def health():
 
 @app.get("/robots.txt")
 async def robots():
-    return PlainTextResponse(f"User-agent: *\nAllow: /$\nAllow: /portfolio\nAllow: /static/\nDisallow: /\n\nSitemap: {settings.public_url}/sitemap.xml\n")
+    return PlainTextResponse(f"User-agent: *\nAllow: /$\nAllow: /?lang=kk$\nAllow: /portfolio\nAllow: /tezjol\nAllow: /static/\nDisallow: /\n\nSitemap: {settings.public_url}/sitemap.xml\n")
 
 
 @app.get("/sitemap.xml")
 async def sitemap():
-    urls = "".join(f"<url><loc>{settings.public_url}{p}</loc></url>" for p in ("/", "/portfolio", "/portfolio/ru"))
+    urls = "".join(f"<url><loc>{settings.public_url}{p}</loc></url>" for p in ("/", "/?lang=kk", "/portfolio", "/portfolio/ru", "/portfolio/kk", "/tezjol/"))
     return PlainTextResponse(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
                              media_type="application/xml")
 
@@ -343,7 +381,7 @@ async def pdf_page(request: Request, name: str):
     if name not in PDF_TOOLS:
         raise HTTPException(404)
     return page(request, "pdf.html", owner=await security.is_owner(request), tool=PDF_TOOLS[name], name=name, tools=PDF_TOOLS, order=PDF_ORDER,
-                max_mb=settings.max_upload_mb, spec=json.dumps(PDF_TOOLS[name] | {"name": name}, ensure_ascii=False))
+                max_mb=settings.max_upload_mb, spec=json.dumps(i18n.tool(lang_of(request), PDF_TOOLS[name]) | {"name": name}, ensure_ascii=False))
 
 
 class Load:
@@ -394,7 +432,7 @@ async def files(op: str, request: Request):
     limit = settings.max_upload_mb * 1024 * 1024
     ticket = load.enter(who, 2 * min(int(request.headers.get("content-length") or limit), limit))
     try:
-        response = await forward(op, request)
+        response = await forward(op, request, lang_of(request))
     except BaseException:
         ticket.close()
         raise
@@ -428,8 +466,8 @@ class Edit(BaseModel):
 
 
 @app.exception_handler(shortener.LinkError)
-async def link_error(_request: Request, exc: shortener.LinkError):
-    return JSONResponse({"error": str(exc)}, status_code=422)
+async def link_error(request: Request, exc: shortener.LinkError):
+    return JSONResponse({"error": tr(lang_of(request), exc.args[0])}, status_code=422)
 
 
 class NeedAdmin(Exception):
@@ -437,8 +475,8 @@ class NeedAdmin(Exception):
 
 
 @app.exception_handler(NeedAdmin)
-async def need_admin(_request: Request, _exc: NeedAdmin):
-    return JSONResponse({"error": guard.MESSAGE, "admin": True}, status_code=403)
+async def need_admin(request: Request, _exc: NeedAdmin):
+    return JSONResponse({"error": tr(lang_of(request), guard.MESSAGE), "admin": True}, status_code=403)
 
 
 @app.get("/api/links", dependencies=[Depends(security.owner_api)])

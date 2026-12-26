@@ -1,13 +1,14 @@
 // Рисует QR-код одним SVG: из него же получаются и PNG, и картинка на экране,
 // поэтому скачанное всегда совпадает с тем, что видно.
 import qrcode from "../vendor/qrcode.mjs";
+import { t } from "./i18n.js";
 
 qrcode.stringToBytes = s => [...new TextEncoder().encode(s)];
 
 export function matrix(text, level) {
   const q = qrcode(0, level);
   q.addData(text, "Byte");
-  try { q.make(); } catch { throw new Error("Слишком много текста: в QR-код помещается до 2,9 КБ, с картинкой до 1,2 КБ."); }
+  try { q.make(); } catch { throw new Error(t("Слишком много текста: в QR-код помещается до 2,9 КБ, с картинкой до 1,2 КБ.")); }
   const n = q.getModuleCount();
   return Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => q.isDark(y, x)));
 }

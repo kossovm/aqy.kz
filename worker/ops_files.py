@@ -23,9 +23,9 @@ def open_image(f: InFile) -> Image.Image:
         im = Image.open(f.path)
         im.load()
     except (UnidentifiedImageError, OSError, SyntaxError):
-        raise UserError(f"«{f.name}» не похож на картинку.") from None
+        raise UserError("«{name}» не похож на картинку.", name=f.name) from None
     except Image.DecompressionBombError:
-        raise UserError(f"«{f.name}» слишком большая картинка.") from None
+        raise UserError("«{name}» слишком большая картинка.", name=f.name) from None
     return ImageOps.exif_transpose(im)
 
 
@@ -43,7 +43,7 @@ def office_to_pdf(job: Job) -> Path:
     for i, f in enumerate(job.files):
         ext = Path(f.name).suffix.lower()
         if ext not in OFFICE:
-            raise UserError(f"«{f.name}»: такой формат не умею. Подойдут Word, Excel, PowerPoint, ODF, RTF, TXT, CSV.")
+            raise UserError("«{name}»: такой формат не умею. Подойдут Word, Excel, PowerPoint, ODF, RTF, TXT, CSV.", name=f.name)
         src = job.tmp / f"doc{i}{ext}"
         f.path.rename(src)
         args = ["soffice", f"-env:UserInstallation=file://{job.tmp}/lo", "--headless", "--norestore", "--nolockcheck"]
@@ -55,7 +55,7 @@ def office_to_pdf(job: Job) -> Path:
         made = job.tmp / "pdf" / f"doc{i}.pdf"
         if not made.exists():
             print(p.stdout[-800:], p.stderr[-800:], flush=True)
-            raise UserError(f"«{f.name}» перевести в PDF не получилось. Возможно, файл повреждён или с паролем.")
+            raise UserError("«{name}» перевести в PDF не получилось. Возможно, файл повреждён или с паролем.", name=f.name)
         results.append((f, made))
     if len(results) == 1:
         f, made = results[0]
@@ -66,7 +66,7 @@ def office_to_pdf(job: Job) -> Path:
         toc.append([1, f.stem, out.page_count + 1])
         out.insert_pdf(pymupdf.open(made))
     out.set_toc(toc)
-    job.notes.append(f"Файлов: {len(results)}, сшиты в один PDF по порядку")
+    job.note("Файлов: {n}, сшиты в один PDF по порядку", n=len(results))
     return save(out, job.out / f"{results[0][0].stem} + {len(results) - 1}.pdf")
 
 
@@ -100,7 +100,7 @@ def images_to_pdf(job: Job) -> Path:
         else:
             page = out.new_page(width=A4[w > h], height=A4[w <= h])
         page.insert_image(page.rect + (margin, margin, -margin, -margin), filename=ready, keep_proportion=True)
-    job.notes.append(f"Страниц: {out.page_count}")
+    job.note("Страниц: {n}", n=out.page_count)
     return save(out, job.out / f"{job.files[0].stem}.pdf")
 
 
@@ -126,7 +126,7 @@ def to_svg(job: Job) -> Path:
         cfg = vtracer.Config(clustering="color-cluster", hierarchical="stacked", color_precision=8, layer_difference=0, **common)
     else:
         rgba, used = black_and_white(rgba, job.params.get("threshold"))
-        job.notes.append(f"Порог чёрного: {used}")
+        job.note("Порог чёрного: {n}", n=used)
         cfg = vtracer.Config(clustering="bw", binary_threshold=128, **common | {"filter_speckle": {1: 6, 2: 2, 3: 1}[detail]})
     traced = vtracer.convert_pixels(rgba.tobytes(), *rgba.size, cfg)
     if kind == "logo":  # на стыках трассировщик смешивает цвета, возвращаем их к палитре
@@ -134,9 +134,9 @@ def to_svg(job: Job) -> Path:
     svg = with_viewbox(traced, rgba.size, size)
     target = job.out / f"{f.stem}.svg"
     target.write_text(svg, encoding="utf-8")
-    job.notes.append(f"Контуров: {svg.count('<path')}, размер {human_size(target.stat().st_size)}")
+    job.note("Контуров: {n}, размер {size}", n=svg.count("<path"), size=human_size(target.stat().st_size))
     if len(svg) > 3_000_000:
-        job.notes.append("Файл тяжёлый: для фотографий SVG почти всегда хуже PNG.")
+        job.note("Файл тяжёлый: для фотографий SVG почти всегда хуже PNG.")
     return target
 
 

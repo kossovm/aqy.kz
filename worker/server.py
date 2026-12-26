@@ -22,6 +22,7 @@ from starlette.requests import ClientDisconnect, Request
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
+from .common import tr
 from .job import OPS
 
 WORK = Path(os.environ.get("WORK_DIR", "/work"))
@@ -37,8 +38,12 @@ _socket_inode: int | None = None
 _active: set[Path] = set()  # папки, у которых есть живой запрос: уборщик их не трогает
 
 
-def fail(text: str, status: int = 422) -> JSONResponse:
-    return JSONResponse({"error": text}, status_code=status)
+def fail(request: Request, text: str, status: int = 422, **kw) -> JSONResponse:
+    return JSONResponse({"error": tr(lang_of(request), text, **kw)}, status_code=status)
+
+
+def lang_of(request: Request) -> str:
+    return "kk" if request.query_params.get("lang") == "kk" else "ru"
 
 
 def limits() -> None:
@@ -91,7 +96,7 @@ async def execute(op: str, root: Path, request: Request) -> dict:
             if await request.is_disconnected():
                 raise ClientDisconnect()
         else:
-            return {"error": f"Не уложился в {TIMEOUT} секунд. Попробуй файл поменьше."}
+            return {"error": tr(lang_of(request), "Не уложился в {n} секунд. Попробуй файл поменьше.", n=TIMEOUT)}
     finally:
         kill_group(p.pid)
         await waiting
@@ -100,7 +105,7 @@ async def execute(op: str, root: Path, request: Request) -> dict:
     try:
         return json.loads((root / "result.json").read_text())
     except (FileNotFoundError, ValueError):
-        return {"error": "Файлу не хватило памяти сервера. Попробуй файл поменьше."}
+        return {"error": tr(lang_of(request), "Файлу не хватило памяти сервера. Попробуй файл поменьше.")}
 
 
 async def take_slot(request: Request) -> None:
@@ -130,7 +135,7 @@ async def run(request: Request):
             _socket_inode = os.stat(SOCKET).st_ino
     op = request.path_params["op"]
     if op not in OPS:
-        return fail("Нет такой операции.", 404)
+        return fail(request, "Нет такой операции.", 404)
     root = Path(tempfile.mkdtemp(prefix="job-", dir=WORK))
     _active.add(root)
     keep = False
@@ -151,12 +156,12 @@ async def run(request: Request):
             try:
                 params = json.loads(form.get("params") or "{}")
             except ValueError:
-                return fail("Не понял настройки.")
+                return fail(request, "Не понял настройки.")
         if not files:
-            return fail("Не вижу файла.")
+            return fail(request, "Не вижу файла.")
         if not isinstance(params, dict):
-            return fail("Не понял настройки.")
-        (root / "job.json").write_text(json.dumps({"files": files, "params": params}))
+            return fail(request, "Не понял настройки.")
+        (root / "job.json").write_text(json.dumps({"files": files, "params": params, "lang": lang_of(request)}))
         # Место в очереди занимает только сама работа. Пока файл едет по сети, другие не ждут.
         await take_slot(request)
         try:
@@ -164,10 +169,10 @@ async def run(request: Request):
         finally:
             SLOTS.release()
         if "error" in result:
-            return fail(result["error"])
+            return JSONResponse({"error": result["error"]}, status_code=422)  # уже на нужном языке
         target = root / "out" / Path(result["file"]).name
         if target.stat().st_size > MAX_RESULT:
-            return fail("Результат получился больше 150 МБ. Раздели файл или выбери качество ниже.")
+            return fail(request, "Результат получился больше 150 МБ. Раздели файл или выбери качество ниже.")
         for name in ("in", "tmp"):  # память нужна следующим, а отдавать осталось только результат
             shutil.rmtree(root / name, ignore_errors=True)
         kind = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
@@ -179,12 +184,14 @@ async def run(request: Request):
     except (MultiPartException, HTTPException) as e:
         text = str(getattr(e, "message", None) or getattr(e, "detail", ""))
         print("multipart:", text, flush=True)
-        return fail(f"Не больше {MAX_FILES} файлов за раз." if "Too many files" in text else "Файл пришёл повреждённым, отправь ещё раз.")
+        if "Too many files" in text:
+            return fail(request, "Не больше {n} файлов за раз.", n=MAX_FILES)
+        return fail(request, "Файл пришёл повреждённым, отправь ещё раз.")
     except ClientDisconnect:
-        return fail("Отменено.", 499)
+        return fail(request, "Отменено.", 499)
     except OSError as e:
         print("io:", e.errno, e.strerror, flush=True)
-        return fail("На сервере не хватило места под этот файл. Попробуй поменьше.", 507)
+        return fail(request, "На сервере не хватило места под этот файл. Попробуй поменьше.", 507)
     finally:
         _active.discard(root)  # дальше папку держит только отдача, а если она сорвётся, приберёт уборщик
         if not keep:

@@ -1,3 +1,3 @@
 {% extends "public.html" %}
 {% block title %}{{ t[key ~ '_title'] }}{% endblock %}
-{% block body %}<main id="main" class="wrap center"><div data-keep><h1>{{ t[key ~ '_title'] }}</h1><p>{{ t[key] }}</p><a class="btn" href="/">{{ t.home }} {{ host }}</a></div></main>{% endblock %}
+{% block body %}<main id="main" class="wrap center"><div data-keep><h1>{{ t[key ~ '_title'] }}</h1><p>{{ t[key] }}</p><a class="btn" href="/">{{ t.home.format(host=host) }}</a></div></main>{% endblock %}

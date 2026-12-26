@@ -2,8 +2,9 @@
 // темы это цвета паяльной маски. Факты берёт прямо со страницы, своих копий не держит.
 import { burst } from "./board.js";
 import { $, $$, copy, el, life } from "./ui.js";
+import { lang, t as local } from "./i18n.js";
 
-const ru = document.documentElement.lang === "ru", t = (a, b) => (ru ? a : b);
+const t = (ru, en, words) => (lang === "en" ? local(en, words) : local(ru, words)); // казахский находится по русской фразе
 const box = $("#terminal"), out = $("#term-out"), input = $("#term-input"), still = matchMedia("(prefers-reduced-motion: reduce)");
 let baud = 115200, queue = [], frame = 0, last = 0, budget = 0, booted = false;
 const past = []; let cursor = 0;
@@ -50,24 +51,24 @@ function article(a, full) {
 
 // ---------- команды ----------
 const commands = {
-  help: [["помощь", "?"], t("список команд", "list commands"), () => {
+  help: [["помощь", "көмек", "?"], t("список команд", "list commands"), () => {
     Object.entries(commands).filter(([, c]) => c[1]).forEach(([name, c]) => say(["b", name.padEnd(10)], c[1]));
     say(["i", t("Есть и те, которых нет в списке. Подумай как паяльщик.", "Some are not listed. Think like someone with a soldering iron.")]);
   }],
-  about: [["обо", "whoami"], t("кто это", "who is this"), () => { say(["b", txt($(".cv h1"))]); say(txt($(".lead"))); }],
-  projects: [["проекты", "ls"], t("проекты, подробнее: open имя", "projects, details: open name"), () => {
+  about: [["обо", "туралы", "whoami"], t("кто это", "who is this"), () => { say(["b", txt($(".cv h1"))]); say(txt($(".lead"))); }],
+  projects: [["проекты", "жобалар", "ls"], t("проекты, подробнее: open имя", "projects, details: open name"), () => {
     projects().forEach(a => article(a)); say(["i", t("Подробнее: ", "Details: ") + projects().map(a => "open " + a.id).join(", ")]);
   }],
-  open: [["открой", "cat", "cd"], "", name => {
+  open: [["открой", "аш", "cat", "cd"], "", name => {
     const a = projects().find(x => x.id.startsWith((name || "?").toLowerCase()) || txt($("h3", x)).toLowerCase().startsWith((name || "?").toLowerCase()));
     a ? article(a, true) : say(t("Такого проекта нет. Есть: ", "No such project. Try: ") + projects().map(x => x.id).join(", "));
   }],
-  lead: [["лидерство"], t("инкубатор и хакатоны", "incubator and hackathons"), () => $$("article", section(heads[1])).forEach(a => article(a, true))],
-  awards: [["награды"], t("награды", "awards"), () => $$(".awards li").forEach(li => { const [medal, event, when] = [...li.children].map(txt); say(["b", medal.padEnd(10)], event, ["i", "  " + when]); })],
-  education: [["учёба", "учеба"], t("где учусь", "where I study"), () => $$("article", section(heads[3])).forEach(a => article(a, true))],
-  skills: [["навыки"], t("что умею", "what I can do"), () => $$(".cv dl div").forEach(d => { say(["b", txt($("dt", d))]); say(txt($("dd", d))); })],
-  contact: [["контакты", "mail"], t("как связаться", "how to reach me"), () => new Map($$(".contacts a, .foot a[rel~=me]").map(a => [a.href, a])).forEach(a => say(["a", txt(a), a.href]))],
-  theme: [["тема", "mask"], t("цвет платы: ", "board colour: ") + boardTheme.names.join(", "), name => {
+  lead: [["лидерство", "көшбасшылық"], t("инкубатор и хакатоны", "incubator and hackathons"), () => $$("article", section(heads[1])).forEach(a => article(a, true))],
+  awards: [["награды", "марапаттар"], t("награды", "awards"), () => $$(".awards li").forEach(li => { const [medal, event, when] = [...li.children].map(txt); say(["b", medal.padEnd(10)], event, ["i", "  " + when]); })],
+  education: [["учёба", "учеба", "оқу", "білім"], t("где учусь", "where I study"), () => $$("article", section(heads[3])).forEach(a => article(a, true))],
+  skills: [["навыки", "дағдылар"], t("что умею", "what I can do"), () => $$(".cv dl div").forEach(d => { say(["b", txt($("dt", d))]); say(txt($("dd", d))); })],
+  contact: [["контакты", "байланыс", "mail"], t("как связаться", "how to reach me"), () => new Map($$(".contacts a, .foot a[rel~=me]").map(a => [a.href, a])).forEach(a => say(["a", txt(a), a.href]))],
+  theme: [["тема", "түс", "mask"], t("цвет платы: ", "board colour: ") + boardTheme.names.join(", "), name => {
     if (!name) name = boardTheme.names[(boardTheme.names.indexOf(boardTheme.get()) + 1) % boardTheme.names.length];
     say(boardTheme.set(name) ? t("Маска: ", "Solder mask: ") + name : t("Такой маски нет. Есть: ", "No such mask. Try: ") + boardTheme.names.join(", "));
   }],
@@ -76,12 +77,16 @@ const commands = {
     baud = +n; $("#term-baud").textContent = n;
     say(baud === 300 ? t("300 бод. Так звучал интернет твоих родителей.", "300 baud. Your parents' internet.") : `${n}, 8N1`);
   }],
-  lang: [["язык"], t("switch to English", "переключить на русский"), () => { sessionStorage.setItem("term", "1"); $(".bar a[hreflang]").click(); }],
-  clear: [["чисто", "cls"], t("очистить экран", "clear the screen"), wipe],
-  exit: [["выход", "quit", "q", ":q", ":q!", ":wq"], t("закрыть", "close"), () => box.close()],
+  lang: [["язык", "тіл"], t("язык: kk, ru, en", "language: kk, ru, en"), name => {
+    const a = $$(".bar a[hreflang]").find(x => x.hreflang === name?.toLowerCase());
+    if (!a) return say(t("Напиши язык: ", "Pick a language: ") + $$(".bar a[hreflang]").map(x => "lang " + x.hreflang).join(", "));
+    sessionStorage.setItem("term", "1"); a.click();
+  }],
+  clear: [["чисто", "тазала", "cls"], t("очистить экран", "clear the screen"), wipe],
+  exit: [["выход", "шығу", "quit", "q", ":q", ":q!", ":wq"], t("закрыть", "close"), () => box.close()],
 
   // Дальше то, чего нет в help.
-  kz: [["кз", "short", "замыкание"], "", () => {
+  kz: [["кз", "қз", "short", "замыкание"], "", () => {
     say(["b", t("КЗ!", "SHORT!")]);
     say(t("Короткое замыкание. Короткая ссылка. Казахстан. Домен выбирал себя сам.", "Short circuit. Short link. Kazakhstan. The domain picked itself."));
     burst(); if (!still.matches) { box.classList.remove("shorted"); void box.offsetWidth; box.classList.add("shorted"); }
@@ -106,11 +111,11 @@ function ask(question, secret = false) {
 function answer(value) {
   const w = waiting; waiting = null; input.type = "text";
   echo(w.secret ? "•".repeat(8) : value);
-  if (!w.secret && /^(отмена|cancel|exit|выход)$/i.test(value.trim())) w.no(new Cancel()); else w.ok(w.secret ? value : value.trim());
+  if (!w.secret && /^(отмена|болдырмау|cancel|exit|выход|шығу)$/i.test(value.trim())) w.no(new Cancel()); else w.ok(w.secret ? value : value.trim());
 }
 async function server(path, body) {
   let r;
-  try { r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}); } catch { throw new Error(t("Сервер не отвечает.", "The server is not responding.")); }
+  try { r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json", "X-Lang": lang }, body: JSON.stringify(body) } : {}); } catch { throw new Error(t("Сервер не отвечает.", "The server is not responding.")); }
   const data = await r.json().catch(() => null);
   if (!data) throw new Error(t("Сервер не отвечает.", "The server is not responding."));
   return Object.assign(data, { status: r.status });
@@ -121,9 +126,9 @@ async function admin(line) {
     const quick = !!target;
     target ||= await ask(t("Куда ведёт? Ссылка или текст. Передумал: отмена.", "Where to? A link or text. Changed your mind: cancel."));
     if (!target) return say(t("Пусто. Начни заново: /admin", "Empty. Start again: /admin"));
-    address ??= quick ? "" : await ask(t(`Адрес после ${location.host}/ любой, от 1 до 64 символов. Пусто: 3 случайных, 2: два случайных, long: длинный.`, `Address after ${location.host}/, 1 to 64 characters. Empty: 3 random, 2: two random, long: a long one.`));
+    address ??= quick ? "" : await ask(t("Адрес после {host}/ любой, от 1 до 64 символов. Пусто: 3 случайных, 2: два случайных, long: длинный.", "Address after {host}/, 1 to 64 characters. Empty: 3 random, 2: two random, long: a long one.", { host: location.host }));
     ttl ??= quick ? "" : await ask(t("Срок? Пусто: постоянная. Или 10m, 1h, 1d, 7d, 30d.", "How long? Empty: forever. Or 10m, 1h, 1d, 7d, 30d."));
-    const kind = { "": "3", 2: "2", 3: "3", long: "long", длинный: "long", длинная: "long" }[address.toLowerCase()];
+    const kind = { "": "3", 2: "2", 3: "3", long: "long", длинный: "long", длинная: "long", ұзын: "long" }[address.toLowerCase()];
     const wish = { content: target, address: kind ?? "custom", custom: kind ? "" : address, ttl: ttl || "never", admin: true };
     let x = await server("/api/links", wish);
     if (x.admin) { // чужой сокращатель или что-то подозрительное: пропустит только владелец
@@ -133,12 +138,12 @@ async function admin(line) {
       x = await server("/api/links", wish);
     }
     if (x.error) return say(x.error);
-    say(["a", x.short, x.url], "  ", ["i", ru ? life(x.left) : x.left === null ? "forever" : ttl]);
+    say(["a", x.short, x.url], "  ", ["i", lang !== "en" ? life(x.left) : x.left === null ? "forever" : ttl]);
     burst();
     if (await copy(x.url)) say(["i", t("Скопировал. Ещё одну: /admin", "Copied. One more: /admin")]);
   } catch (e) { say(e instanceof Cancel ? t("Отменил.", "Cancelled.") : e.message); }
 }
-commands.admin = [["админ", "link", "ссылка"], t("сделать ссылку со своим адресом", "make a link with your own address"), admin];
+commands.admin = [["админ", "link", "ссылка", "сілтеме"], t("сделать ссылку со своим адресом", "make a link with your own address"), admin];
 
 const names = Object.keys(commands), find = w => names.find(n => n === w || commands[n][0].includes(w));
 
@@ -150,7 +155,7 @@ function run(line) {
   if (!word) return;
   if (name) return commands[name][2](rest.join(" "));
   const id = projects().find(a => a.id === word.toLowerCase());
-  id ? article(id, true) : say(t(`Не знаю «${word}». Набери help.`, `Unknown command “${word}”. Type help.`));
+  id ? article(id, true) : say(t("Не знаю «{word}». Набери help.", "Unknown command “{word}”. Type help.", { word }));
 }
 
 function boot() {
@@ -176,7 +181,7 @@ input.addEventListener("keydown", e => {
   else if (e.key === "Tab" && input.value) { // подсказка по Tab, пустое поле Tab просто покидает
     const [w, arg] = input.value.split(/\s+/), pool = arg === undefined ? names.filter(n => commands[n][1] || n === "open") : w === "open" ? projects().map(a => a.id) : w === "theme" ? boardTheme.names : [];
     const hit = pool.filter(n => n.startsWith((arg ?? w).toLowerCase()));
-    if (hit.length === 1) { e.preventDefault(); input.value = arg === undefined ? hit[0] + (["open", "theme", "baud"].includes(hit[0]) ? " " : "") : `${w} ${hit[0]}`; }
+    if (hit.length === 1) { e.preventDefault(); input.value = arg === undefined ? hit[0] + (["open", "theme", "baud", "lang"].includes(hit[0]) ? " " : "") : `${w} ${hit[0]}`; }
     else if (hit.length) { e.preventDefault(); say(["i", hit.join("  ")]); }
   }
 });

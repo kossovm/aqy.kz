@@ -37,8 +37,8 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 .entry textarea { min-height: 3.6rem; max-height: 60vh; padding: .85rem 1rem; font-size: 1.15rem; resize: none; }
 .entry .btn { min-height: 3.6rem; }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.6rem; margin-top: 1rem; color: var(--soft); }
-.options label { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; }
-.options select, .options input[type=text] { color: var(--ink); }
+.options label { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; max-width: 100%; }
+.options select, .options input[type=text] { min-width: 0; color: var(--ink); }
 .options input[type=text] { width: 10rem; }
 .maker > .hint { margin-top: .7rem; }
 .maker > .hint:empty { display: none; }
@@ -166,6 +166,15 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 .cv .contacts { display: flex; flex-wrap: wrap; gap: .2rem 1.6rem; margin-top: 1.1rem; }
 .cv .contacts a, .cv .contacts span { padding: .4rem 0; }
 .cv section { margin-top: clamp(3.4rem, 8vh, 5rem); }
+/* живые проекты всегда в один ряд: на узком экране он листается вбок */
+.cv .sites { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; max-width: none; margin-top: clamp(2.6rem, 7vh, 4rem); }
+.sites a { display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; padding-bottom: 1.1rem; overflow: hidden; background: var(--panel); border: 1.5px solid var(--edge); border-radius: var(--cut); corner-shape: bevel; color: var(--ink); text-decoration: none; transition: border-color .12s; }
+.sites a:hover, .sites a:focus-visible { border-color: var(--violet); color: var(--ink); }
+.sites img { width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border-bottom: 1.5px solid var(--edge); }
+.sites b, .sites i, .sites span { padding-inline: 1.1rem; }
+.sites b { margin-top: .9rem; font: 600 1.3rem/1.2 var(--head); letter-spacing: -.01em; }
+.sites i { margin-top: .15rem; color: var(--lit); font-style: normal; font-size: .95rem; overflow-wrap: anywhere; }
+.sites span { margin-top: .5rem; color: var(--soft); font-size: .98rem; line-height: 1.45; }
 .cv h1, .cv h2 { width: fit-content; }
 .cv h2 { font-size: 1.75rem; color: var(--lit); }
 .cv article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem 1.5rem; align-items: baseline; margin-top: 1.9rem; }
@@ -191,6 +200,8 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 
 @media (max-width: 66rem) { .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 54rem) {
+  .cv .sites { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(76vw, 17rem); gap: .9rem; margin-inline: -1.25rem; padding: .2rem 1.25rem .8rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 1.25rem; }
+  .sites a { scroll-snap-align: start; }
   .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem 3.6rem; }
   .two { grid-template-columns: minmax(0, 1fr); }
   .stay { position: static; }
@@ -219,7 +230,7 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
   :root { --bg: #fff; --ink: #000; --soft: #444; --lit: #4a16b8; color-scheme: light; }
   .board, .bar, .toast, .skip, .foot { display: none !important; }
   body { font-size: 10pt; }
-  .cv { padding: 0; } .cv > * { max-width: none; } .cv section { margin-top: 1.2rem; } .cv article { margin-top: .8rem; break-inside: avoid; } .cv h1 { font-size: 26pt; }
+  .sites img { display: none; } .cv { padding: 0; } .cv > * { max-width: none; } .cv section { margin-top: 1.2rem; } .cv article { margin-top: .8rem; break-inside: avoid; } .cv h1 { font-size: 26pt; }
 }
 
 /* ---------- терминал: монитор порта поверх портфолио ---------- */

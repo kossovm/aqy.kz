@@ -9,7 +9,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from .common import InFile, Job, UserError
+from .common import InFile, Job, UserError, tr
 
 OPS = {
     "merge": "ops_pdf:merge", "split": "ops_pdf:split", "pages": "ops_pdf:pages",
@@ -24,21 +24,22 @@ OPS = {
 def main() -> None:
     op, root = sys.argv[1], Path(sys.argv[2])
     spec = json.loads((root / "job.json").read_text())
+    lang = spec["lang"]
     job = Job(
         files=[InFile(root / "in" / x["path"], x["name"]) for x in spec["files"]],
-        params=spec["params"], out=root / "out", tmp=root / "tmp",
+        params=spec["params"], out=root / "out", tmp=root / "tmp", lang=lang,
     )
     try:
         module, func = OPS[op].split(":")
         target = getattr(importlib.import_module(f"worker.{module}"), func)(job)
         result = {"file": target.name, "notes": job.notes}
     except UserError as e:
-        result = {"error": str(e)}
+        result = {"error": tr(lang, e.text, **e.kw)}
     except MemoryError:
-        result = {"error": "Файл слишком тяжёлый для этого сервера."}
+        result = {"error": tr(lang, "Файл слишком тяжёлый для этого сервера.")}
     except Exception:
         traceback.print_exc()
-        result = {"error": "Не получилось обработать файл. Возможно, он повреждён."}
+        result = {"error": tr(lang, "Не получилось обработать файл. Возможно, он повреждён.")}
     (root / "result.json").write_text(json.dumps(result, ensure_ascii=False))
 
 

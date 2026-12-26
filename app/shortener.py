@@ -15,6 +15,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 from . import shlink
 from .config import settings
 from .db import pool
+from .i18n import Say
 from .security import seal
 
 ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"
@@ -33,7 +34,7 @@ TTL = {
 # Пути самого сайта, Shlink и то, что браузеры и роботы запрашивают сами.
 RESERVED = {
     "ru", "en", "kk", "kz", "cv", "qr", "me", "id", "js", "t",
-    "svg", "pdf", "links", "portfolio", "terminal", "tools", "login", "logout", "api", "rest", "static", "health", "admin", "raw", "www", "mail", "about",
+    "svg", "pdf", "links", "portfolio", "tezjol", "terminal", "tools", "login", "logout", "api", "rest", "static", "health", "admin", "raw", "www", "mail", "about",
     "robots.txt", "sitemap.xml", "favicon.ico", "favicon.svg", "manifest.json", "security.txt",
 }
 CODE = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -86,7 +87,7 @@ def deadline(ttl: str) -> datetime | None:
 
 async def _claim(code: str, target: str, end: datetime | None, owner: bool = False) -> dict:
     """Занимает конкретный адрес. Мёртвый владелец может взять сразу, гость только через сутки."""
-    busy = LinkError(f"Адрес «{code}» уже занят.")
+    busy = LinkError(Say("Адрес «{code}» уже занят.", code=code))
     async with _lock:
         try:
             return await shlink.create(code, target, end)
@@ -117,7 +118,7 @@ async def _claim_random(length: int, target: str, end: datetime | None, owner: b
     limit = now() if owner else now() - COOLDOWN
     dead = sorted((r for c, r in rows.items() if len(c) == length and (u := shlink.until(r)) and u <= limit), key=shlink.until)
     if not free and not dead:
-        raise LinkError(f"Все адреса из {length} символов заняты. Удали ненужные в /admin или выбери длинный.")
+        raise LinkError(Say("Все адреса из {n} символов заняты. Удали ненужные в /admin или выбери длинный.", n=length))
     code = secrets.choice(free) if free else dead[0]["shortCode"]
     return await _claim(code, target, end, owner)
 
@@ -141,7 +142,7 @@ async def create(content: str, kind: str = "auto", ttl: str = "1d", address: str
         if not CUSTOM.fullmatch(custom):
             raise LinkError("Свой адрес: до 64 знаков, латинские буквы, цифры, дефис.")
         if custom in RESERVED:
-            raise LinkError(f"Адрес «{custom}» нужен самому сайту, выбери другой.")
+            raise LinkError(Say("Адрес «{code}» нужен самому сайту, выбери другой.", code=custom))
         length = len(custom)
     if not length:
         raise LinkError("Не понял адрес.")
