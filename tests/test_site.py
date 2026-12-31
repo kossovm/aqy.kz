@@ -3,6 +3,7 @@ import html
 import re
 import time
 from datetime import timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -572,3 +573,22 @@ async def test_tezjol_opens_whole(guest):
 async def test_no_phone_and_no_certificates(guest, path):
     text = (await guest.get(path)).text
     assert not re.search(r"(\+7|\b8)[\s(-]*7\d\d[\s)-]*\d{3}[\s-]*\d\d", text) and "tel:" not in text and "iploma" not in text
+
+
+# ---------- желание под куранты ----------
+
+async def test_wish_page_keeps_the_wish_on_the_phone(guest):
+    r = await guest.get("/wish")
+    assert r.status_code == 200 and "Желание не отправляется на сервер" in r.text
+    assert "<form" not in r.text, "в форме желание могло бы уйти вместе с отправкой"
+    field = r.text[r.text.index("<textarea"):r.text.index("</textarea>")]
+    assert 'autocomplete="off"' in field and 'spellcheck="false"' in field and " name=" not in field
+    script = (Path(main.__file__).parent / "static/js/wish.js").read_text()
+    assert not any(x in script for x in ("localStorage", "sessionStorage", "sendBeacon", "XMLHttpRequest", "location", "cookie"))
+    assert script.count("fetch(") == 1 and 'fetch("/health"' in script
+    assert 'href="/wish"' in (await guest.get("/")).text
+    assert "Тілек тілеу" in (await guest.get("/wish?lang=kk")).text
+
+
+async def test_wish_address_is_taken(guest):
+    assert await refused(guest, address="custom", custom="wish")

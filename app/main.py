@@ -576,6 +576,10 @@ async def raw(note: str):
     return PlainTextResponse(row["body"], headers={"X-Robots-Tag": "noindex"})
 
 
+@app.api_route("/wish", methods=["GET", "HEAD"])
+async def wish_page(request: Request):
+    return page(request, "wish.html", owner=await security.is_owner(request))
+
 # ---------- переход по короткому адресу (последним: ловит всё, что не занято выше) ----------
 
 async def lookup(request: Request, code: str, visit: bool) -> str:

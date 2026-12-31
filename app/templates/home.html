@@ -3,6 +3,7 @@
 {% block meta %}<meta name="description" content="{{ _("Короткие ссылки, передача текста, QR-коды, PNG в SVG и PDF. Открыто для всех, без регистрации.") }}"><link rel="canonical" href="{{ site }}/{{ '?lang=kk' if lang == 'kk' }}"><link rel="alternate" hreflang="ru" href="{{ site }}/"><link rel="alternate" hreflang="kk" href="{{ site }}/?lang=kk"><link rel="alternate" hreflang="x-default" href="{{ site }}/"><link rel="manifest" href="/manifest.json">{% endblock %}
 {% block body %}
 <main id="main" class="wrap home">
+  <a class="btn big wishlink" href="/wish" data-keep>{{ _("Загадать желание на Новый год") }}</a>
   <form class="maker" id="maker" data-keep data-source{% if owner %} data-owner{% endif %}>
     <h1><label for="content">{{ _("Вставь ссылку или текст") }}</label></h1>
     <div class="entry">

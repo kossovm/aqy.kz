@@ -256,3 +256,28 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 .term-in input:focus-visible { outline: none; }
 .shorted { animation: shorted .9s steps(2, jump-none) both; }
 @keyframes shorted { 0%, 22%, 48% { filter: invert(1); } 12%, 34%, 60%, 100% { filter: none; } }
+
+/* желание под куранты */
+.wishlink { width: 100%; margin-bottom: 1rem; text-align: center; }
+.wishing { max-width: 36rem; padding: .4rem 0 4rem; }
+.wish-box { display: grid; gap: .8rem; text-align: center; }
+.wish-box h1 { font-size: clamp(1.6rem, 7vw, 2.4rem); }
+.wish-box > .btn { width: 100%; }
+.countdown { font: 600 clamp(2.6rem, 14vw, 4.2rem)/1 var(--mono); font-variant-numeric: tabular-nums; }
+.countdown.open { color: var(--lit); }
+.lights { display: flex; justify-content: center; gap: .45rem; }
+.lights.idle { visibility: hidden; }
+.lights i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--violet); box-shadow: 0 0 .5rem var(--violet); }
+.lights i.off { background: var(--edge); box-shadow: none; }
+.slip { position: relative; text-align: left; }
+.slip textarea { display: block; min-height: 6.5rem; padding: .8rem 1rem; font-size: 1.15rem; line-height: 1.5; resize: none; }
+.slip.burning textarea, .slip.burning textarea::placeholder { color: transparent; }
+.dust { position: absolute; inset: 0; z-index: 2; padding: calc(.8rem + 1.5px) calc(1rem + 1.5px); font-size: 1.15rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
+.dust .word, .dust .word span { display: inline-block; white-space: pre; }
+.dust .word { max-width: 100%; white-space: normal; }
+.dust .ash { color: var(--soft); }
+.sure { display: grid; gap: .6rem; }
+.sure.now p, .sure.now #no { visibility: hidden; }
+.wish-box #until { min-height: 3.1em; align-content: center; }
+.no-pull, .no-pull body { overscroll-behavior-y: none; }
+.wish-box .row, .wish-box .picks { justify-content: center; }

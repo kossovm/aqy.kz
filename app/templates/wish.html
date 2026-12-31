@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Загадать желание") }} · {{ host }}{% endblock %}
+{% block body %}
+<main id="main" class="wrap wishing">
+  <section class="panel wish-box" data-keep>
+    <h1>{{ _("Загадать желание") }}</h1>
+    <p class="hint">{{ _("Напиши желание и раствори его в первые 12 секунд года.") }}</p>
+    <p class="countdown" id="countdown" role="timer">--:--:--</p>
+    <p class="hint" id="until">&nbsp;</p>
+    <div class="lights idle" id="lights" aria-hidden="true">{% for n in range(12) %}<i></i>{% endfor %}</div>
+    <div class="slip notranslate" id="slip" translate="no">
+      <textarea id="wish" rows="3" maxlength="300" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="{{ _("Твоё желание") }}" placeholder="{{ _("Напиши желание") }}"></textarea>
+      <div class="dust" id="dust" aria-hidden="true" hidden></div>
+    </div>
+    <button type="button" class="btn big" id="cast" disabled>{{ _("Загадать") }}</button>
+    <div class="sure" id="sure" hidden>
+      <p>{{ _("Сейчас не полночь. Растворить всё равно?") }}</p>
+      <div class="row"><button type="button" class="btn" id="yes">{{ _("Растворить") }}</button><button type="button" class="btn quiet" id="no">{{ _("Подождать") }}</button></div>
+    </div>
+    <p class="note" id="done" role="status" hidden></p>
+    <p class="hint">{{ _("Желание не отправляется на сервер и нигде не сохраняется.") }}</p>
+    <div class="picks" role="radiogroup" aria-label="{{ _("По какому времени") }}">
+      <label><input type="radio" name="zone" value="180" autocomplete="off" checked>{{ _("Москва (GMT+3)") }}</label>
+      <label><input type="radio" name="zone" value="300" autocomplete="off">{{ _("Алматы (GMT+5)") }}</label>
+      <label><input type="radio" name="zone" value="phone" autocomplete="off">{{ _("Время телефона") }}</label></div>
+    <button type="button" class="btn quiet" id="rehearse" disabled>{{ _("Репетиция") }}</button>
+    <p class="hint">{{ _("Не закрывай страницу и не уходи из неё надолго: после загрузки она работает и без сети.") }}</p>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ asset('js/wish.js') }}"></script>{% endblock %}

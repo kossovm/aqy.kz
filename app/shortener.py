@@ -34,7 +34,7 @@ TTL = {
 # Пути самого сайта, Shlink и то, что браузеры и роботы запрашивают сами.
 RESERVED = {
     "ru", "en", "kk", "kz", "cv", "qr", "me", "id", "js", "t",
-    "svg", "pdf", "links", "portfolio", "tezjol", "terminal", "tools", "login", "logout", "api", "rest", "static", "health", "admin", "raw", "www", "mail", "about",
+    "svg", "pdf", "links", "portfolio", "tezjol", "terminal", "wish", "tools", "login", "logout", "api", "rest", "static", "health", "admin", "raw", "www", "mail", "about",
     "robots.txt", "sitemap.xml", "favicon.ico", "favicon.svg", "manifest.json", "security.txt",
 }
 CODE = re.compile(r"[A-Za-z0-9_-]{1,64}")
