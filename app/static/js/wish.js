@@ -27,7 +27,7 @@ function tick() {
   const { since, left } = clock(now()), open = since < WINDOW;
   const s = Math.ceil((open ? WINDOW - since : left) / 1000);
   set(countdown, [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":"));
-  set(until, open ? t("Пора! Осталось {n} с.", { n: s }) : zone() === "180" ? t("до полуночи по Москве") : zone() === "300" ? t("до полуночи в Алматы") : t("до полуночи по часам телефона"));
+  set(until, open ? t("Пора! Осталось {n} с.", { n: s }) : zone() === "120" ? t("до полуночи в Калининграде") : zone() === "180" ? t("до полуночи по Москве") : zone() === "300" ? t("до полуночи в Алматы") : t("до полуночи по часам телефона"));
   countdown.classList.toggle("open", open);
   lights.classList.toggle("idle", !open);
   lamps.forEach((lamp, i) => lamp.classList.toggle("off", open && i >= s));
@@ -92,17 +92,25 @@ async function dissolve(text) {
   return true;
 }
 
+// Рассыпаем только то, что видно в поле: сто тысяч букв повесили бы телефон.
+function visible(text) {
+  if (text.length <= 300 && text.split("\n").length <= 6) return text;
+  const from = Math.floor(text.length * field.scrollTop / field.scrollHeight) || 0;
+  return text.slice(from, from + 300).split("\n").slice(0, 6).join("\n");
+}
+
 function say(text) { done.textContent = text; done.hidden = !text; }
 
 async function burn() {
   const text = field.value.trim();
   if (burning || !text) return;
   const { since, newYear } = clock(now()), hit = since < WINDOW; // попал или нет решает миг нажатия
+  const shown = visible(text); // до очистки поля: потом прокрутка сбросится
   burning = true; cast.disabled = rehearse.disabled = true;
   field.value = ""; field.readOnly = true; field.blur(); sure.hidden = true; say("");
   navigator.vibrate?.(80);
   burst();
-  await dissolve(text);
+  await dissolve(shown);
   burning = false; cast.disabled = rehearse.disabled = false; field.readOnly = false;
   say(!hit ? t("Желание растворилось в цифровом шуме.") : t("Успели! Желание растворилось в цифровом шуме.") + (newYear ? " " + t("С Новым годом!") : ""));
 }

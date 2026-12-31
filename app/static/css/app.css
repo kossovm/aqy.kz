@@ -272,7 +272,7 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 .slip { position: relative; text-align: left; }
 .slip textarea { display: block; min-height: 6.5rem; padding: .8rem 1rem; font-size: 1.15rem; line-height: 1.5; resize: none; }
 .slip.burning textarea, .slip.burning textarea::placeholder { color: transparent; }
-.dust { position: absolute; inset: 0; z-index: 2; padding: calc(.8rem + 1.5px) calc(1rem + 1.5px); font-size: 1.15rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: none; }
+.dust { position: absolute; inset: 0; z-index: 2; padding: calc(.8rem + 1.5px) calc(1rem + 1.5px); font-size: 1.15rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden; pointer-events: none; }
 .dust .word, .dust .word span { display: inline-block; white-space: pre; }
 .dust .word { max-width: 100%; white-space: normal; }
 .dust .ash { color: var(--soft); }

@@ -9,7 +9,7 @@
     <p class="hint" id="until">&nbsp;</p>
     <div class="lights idle" id="lights" aria-hidden="true">{% for n in range(12) %}<i></i>{% endfor %}</div>
     <div class="slip notranslate" id="slip" translate="no">
-      <textarea id="wish" rows="3" maxlength="300" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="{{ _("Твоё желание") }}" placeholder="{{ _("Напиши желание") }}"></textarea>
+      <textarea id="wish" rows="3" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="{{ _("Твоё желание") }}" placeholder="{{ _("Напиши желание") }}"></textarea>
       <div class="dust" id="dust" aria-hidden="true" hidden></div>
     </div>
     <button type="button" class="btn big" id="cast" disabled>{{ _("Загадать") }}</button>
@@ -20,7 +20,8 @@
     <p class="note" id="done" role="status" hidden></p>
     <p class="hint">{{ _("Желание не отправляется на сервер и нигде не сохраняется.") }}</p>
     <div class="picks" role="radiogroup" aria-label="{{ _("По какому времени") }}">
-      <label><input type="radio" name="zone" value="180" autocomplete="off" checked>{{ _("Москва (GMT+3)") }}</label>
+      <label><input type="radio" name="zone" value="120" autocomplete="off" checked>{{ _("Калининград (GMT+2)") }}</label>
+      <label><input type="radio" name="zone" value="180" autocomplete="off">{{ _("Москва (GMT+3)") }}</label>
       <label><input type="radio" name="zone" value="300" autocomplete="off">{{ _("Алматы (GMT+5)") }}</label>
       <label><input type="radio" name="zone" value="phone" autocomplete="off">{{ _("Время телефона") }}</label></div>
     <button type="button" class="btn quiet" id="rehearse" disabled>{{ _("Репетиция") }}</button>
