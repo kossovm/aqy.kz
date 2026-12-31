@@ -10,12 +10,13 @@ from urllib.parse import quote, unquote, urlencode
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect
 
 from . import guard, i18n, ratelimit, security, seed, shlink, shortener
 from .config import settings
@@ -24,6 +25,7 @@ from .db import migrate, pool
 from .i18n import tr
 from .tools import PDF_ORDER, PDF_TOOLS
 from .worker_client import Download, client, forward
+from . import wish as wishes
 
 BASE = Path(__file__).parent
 log = logging.getLogger("aqy")
@@ -349,7 +351,7 @@ async def to_login(_request: Request, exc: HTTPException):
 
 @app.api_route("/", methods=["GET", "HEAD"])
 async def home(request: Request):
-    return page(request, "home.html", owner=await security.is_owner(request), tools=PDF_TOOLS, order=PDF_ORDER)
+    return page(request, "home.html", owner=await security.is_owner(request), tools=PDF_TOOLS, order=PDF_ORDER, wish=wishes.is_open())
 
 
 @app.get("/admin", dependencies=[Depends(owner_page)])
@@ -578,7 +580,32 @@ async def raw(note: str):
 
 @app.api_route("/wish", methods=["GET", "HEAD"])
 async def wish_page(request: Request):
-    return page(request, "wish.html", owner=await security.is_owner(request))
+    """Только под Новый год, см. wish.py. В остальное время короткая страница и 404."""
+    if not wishes.is_open():
+        return page(request, "wish_closed.html", 404, owner=await security.is_owner(request))
+    return page(request, "wish.html", owner=await security.is_owner(request), now=wishes.ms(), closes=wishes.closes())
+
+
+@app.post("/api/wish", dependencies=[Depends(security.public_api)])
+async def take_wish(request: Request):
+    """Только шифр. Ключа здесь нет и не было, содержимое никуда не записывается."""
+    if not wishes.is_open():
+        raise HTTPException(404)
+    who = security.client_key(request)
+    if ratelimit.wishes.blocked(who):
+        raise HTTPException(429)
+    ratelimit.wishes.hit(who)
+    try:
+        return {"id": await wishes.receive(request.stream())}
+    except wishes.Refused as e:
+        return Response(status_code=e.args[0])
+    except (ClientDisconnect, TimeoutError):
+        return Response(status_code=408)
+
+
+@app.get("/api/wish/{key}")
+async def wish_state(key: str):
+    return {"erased": key in wishes.erased}
 
 # ---------- переход по короткому адресу (последним: ловит всё, что не занято выше) ----------
 

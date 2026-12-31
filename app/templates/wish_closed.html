@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Загадать желание") }} · {{ host }}{% endblock %}
+{% block body %}
+<main id="main" class="wrap wishing">
+  <section class="panel wish-box" data-keep>
+    <h1>{{ _("Загадать желание") }}</h1>
+    <p>{{ _("Загадать желание можно будет в следующий Новый год.") }}</p>
+    <p><a href="/">{{ _("На главную") }}</a></p>
+  </section>
+</main>
+{% endblock %}

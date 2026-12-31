@@ -2,7 +2,7 @@ import asyncio
 import html
 import re
 import time
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from conftest import PASSWORD, client
 
 from app import db, guard, i18n, main, ratelimit, security, seed, shlink, shortener
+from app import wish as wishes
 
 pytestmark = pytest.mark.usefixtures("clean")
 
@@ -577,17 +578,98 @@ async def test_no_phone_and_no_certificates(guest, path):
 
 # ---------- желание под куранты ----------
 
-async def test_wish_page_keeps_the_wish_on_the_phone(guest):
+def at(monkeypatch, almaty):
+    moment = datetime.fromisoformat(almaty + "+05:00").astimezone(UTC)
+    monkeypatch.setattr(wishes, "now", lambda: moment)
+
+
+SEALED = b"\x01" * 12 + b"cipher-bytes-that-must-not-be-logged" + b"\x02" * 16
+
+
+@pytest.mark.parametrize("moment,is_open", [
+    ("2026-12-30T23:59:59", False), ("2026-12-31T00:00:00", True), ("2027-01-01T02:59:59", True), ("2027-01-01T03:00:05", True),
+    ("2027-01-01T03:00:13", True), ("2027-01-01T03:00:59", True), ("2027-01-01T03:01:00", False), ("2027-06-01T12:00:00", False),
+    ("2027-12-31T00:00:00", True), ("2028-01-01T03:00:00", True),
+])
+async def test_wish_opens_only_around_new_year(guest, monkeypatch, moment, is_open):
+    at(monkeypatch, moment)
     r = await guest.get("/wish")
-    assert r.status_code == 200 and "Желание не отправляется на сервер" in r.text
+    assert r.status_code == (200 if is_open else 404)
+    assert ('id="wish"' in r.text) == is_open and ("следующий Новый год" in r.text)
+    assert ('href="/wish"' in (await guest.get("/")).text) == is_open
+    assert (await guest.post("/api/wish", content=SEALED)).status_code == (200 if is_open else 404)
+
+
+async def test_wish_page(guest, monkeypatch):
+    at(monkeypatch, "2027-01-01T02:00:00")
+    r = await guest.get("/wish")
+    assert "только зашифрованным" in r.text and "не отправляется на сервер" not in r.text
     assert "<form" not in r.text, "в форме желание могло бы уйти вместе с отправкой"
     field = r.text[r.text.index("<textarea"):r.text.index("</textarea>")]
-    assert 'autocomplete="off"' in field and 'spellcheck="false"' in field and " name=" not in field
+    assert 'autocomplete="off"' in field and 'spellcheck="false"' in field and " name=" not in field and "maxlength" not in field
+    assert r.headers["cache-control"] == "no-store" and (await guest.get("/")).headers["cache-control"] == "no-store"
     script = (Path(main.__file__).parent / "static/js/wish.js").read_text()
-    assert not any(x in script for x in ("localStorage", "sessionStorage", "sendBeacon", "XMLHttpRequest", "location", "cookie"))
-    assert script.count("fetch(") == 1 and 'fetch("/health"' in script
-    assert 'href="/wish"' in (await guest.get("/")).text
+    assert not any(x in script for x in ("localStorage", "sessionStorage", "sendBeacon", "XMLHttpRequest", "location", "cookie", "console."))
+    assert re.findall(r'fetch\("([^"]+)"', script) == ["/health", "/api/wish", "/api/wish/"]
     assert "Тілек тілеу" in (await guest.get("/wish?lang=kk")).text
+
+
+async def test_wish_cipher_is_wiped_and_dropped(guest, monkeypatch, caplog):
+    at(monkeypatch, "2027-01-01T03:00:01")
+    monkeypatch.setattr(wishes, "PAUSE", 0.05)
+    caplog.set_level("DEBUG", logger="aqy")
+    key = (await guest.post("/api/wish", content=SEALED)).json()["id"]
+    box = wishes.live[key]
+    assert (await guest.get("/api/wish/" + key)).json() == {"erased": False}
+    await asyncio.sleep(0.4)
+    assert bytes(box[:20]) != SEALED[:20], "шифр должен затираться, а не просто ждать удаления"
+    await asyncio.gather(*wishes._tasks)
+    assert (await guest.get("/api/wish/" + key)).json() == {"erased": True}
+    assert len(box) == 0 and not wishes.live and wishes.held == 0
+    assert "cipher-bytes" not in caplog.text
+    assert (await guest.get("/api/wish/nothing")).json() == {"erased": False}
+
+
+async def test_wish_limits(guest, monkeypatch):
+    at(monkeypatch, "2027-01-01T03:00:01")
+    monkeypatch.setattr(wishes, "PAUSE", 0)
+    assert (await guest.post("/api/wish", content=b"short")).status_code == 400
+    assert (await guest.post("/api/wish", content=b"x" * (wishes.MAX + 1))).status_code == 413
+    monkeypatch.setattr(wishes, "POOL", 50)
+    assert (await guest.post("/api/wish", content=b"x" * 60)).status_code == 503
+    monkeypatch.setattr(wishes, "POOL", 10**6)
+    assert (await guest.post("/api/wish", content=SEALED, headers={"Origin": "https://evil.kz"})).status_code == 403
+    monkeypatch.setattr(ratelimit.wishes, "limit", 10)
+    for _ in range(10):
+        last = (await guest.post("/api/wish", content=SEALED)).status_code
+    assert last == 429
+    await asyncio.gather(*wishes._tasks)
+    assert wishes.held == 0 and not wishes.live
+
+
+async def test_wish_big_ones_leave_room_for_small(monkeypatch):
+    for name, value in (("POOL", 100_000), ("RESERVE", 40_000), ("SMALL", 1000), ("PAUSE", 0.05)):
+        monkeypatch.setattr(wishes, name, value)
+
+    async def body(size):
+        yield b"x" * size
+
+    await wishes.receive(body(50_000))
+    with pytest.raises(wishes.Refused):
+        await wishes.receive(body(20_000))
+    await wishes.receive(body(900))
+    await asyncio.gather(*wishes._tasks)
+    assert wishes.held == 0 and not wishes.live
+
+
+async def test_wish_upload_cut_off_leaves_nothing():
+    async def broken():
+        yield b"x" * 1000
+        raise ConnectionError
+
+    with pytest.raises(ConnectionError):
+        await wishes.receive(broken())
+    assert wishes.held == 0 and not wishes.live
 
 
 async def test_wish_address_is_taken(guest):

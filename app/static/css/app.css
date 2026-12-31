@@ -281,3 +281,13 @@ legend, .field > label, .center form label { padding: 0; margin-bottom: .5rem; f
 .wish-box #until { min-height: 3.1em; align-content: center; }
 .no-pull, .no-pull body { overscroll-behavior-y: none; }
 .wish-box .row, .wish-box .picks { justify-content: center; }
+.wishing { overflow-x: clip; }
+.wish-box .row > .btn { flex: 1 1 9rem; }
+.festive { position: relative; }
+.greet { font: 700 clamp(2rem, 10vw, 3.2rem)/1.15 var(--head); color: var(--lit); text-wrap: balance; overflow-wrap: anywhere; }
+.sparks { position: absolute; left: 50%; top: 50%; z-index: 3; pointer-events: none; }
+.sparks i { position: absolute; font: normal 1.7rem/1 system-ui, sans-serif; color: var(--violet); text-shadow: 0 0 10px currentColor; }
+.sparks i:nth-child(3n) { color: var(--spark); }
+.sparks i:nth-child(3n+1) { color: var(--lit); }
+/* в поле желания шрифт телефона: вставка сотни тысяч знаков веб-шрифтом роняет вкладку */
+.slip textarea, .dust { font-family: system-ui, -apple-system, Roboto, sans-serif; }
